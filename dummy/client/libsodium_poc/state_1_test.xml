@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ns0:ledger xmlns:ns0="http://usawa.defalsify.org/" version="1">
+  <ns0:topic>66a739edb189684585bde211f9c29f3a47616584cbe82175f88cb4a6329f9748aea04553db62e5b1bfbd7d121356e91fe2c6142a3d2ec9664099d0be203b87e4</ns0:topic>
+  <ns0:generated>2026-02-14T09:09:31Z</ns0:generated>
+  <ns0:src>defalsify.org</ns0:src>
+  <ns0:units base="BTC">
+    <ns0:unit sym="BTC">
+      <ns0:precision>2</ns0:precision>
+      <ns0:exchange>1000000000</ns0:exchange>
+    </ns0:unit>
+  </ns0:units>
+  <ns0:identity keyid="3b54648d60bb8a5b9e84fa0057f79b3a5996e511682e80176dc948dcbff5a4fc" didtype="usawa" />
+  <ns0:incoming serial="1">
+    <ns0:real unit="BTC">
+      <ns0:income>13370000</ns0:income>
+      <ns0:expense>0</ns0:expense>
+      <ns0:asset>13370000</ns0:asset>
+      <ns0:liability>0</ns0:liability>
+    </ns0:real>
+    <ns0:digest algo="sha512">d2ec3d9132d40ce747a66049921fe864907e8ed8730d289a4c54bfcd6a9b8f3adcdead00f5c03cf4f5348fde609254461b16c78e1b482e05ff26281a58c76fc2</ns0:digest>
+    <ns0:sig keyid="3b54648d60bb8a5b9e84fa0057f79b3a5996e511682e80176dc948dcbff5a4fc" type="ed25519">aea5ff3f2e8fafa9a643188869a111bf0e52cbadbdd269d28429298f38f0ce43422c42fd701d57148fd5aff6df2c2fbd5f3833a596a582d31006f879b574eb09</ns0:sig>
+  </ns0:incoming>
+</ns0:ledger>
