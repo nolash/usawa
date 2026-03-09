@@ -20,11 +20,9 @@ const UsawaVerifier = (() => {
     return _baseUrl;
   }
 
-  //  XSLT canonicalisation
-
   let _xslt = null;
 
-  /** Load and cache the XSLT stylesheet. */
+  // Fetch canonical.xslt once, cache for reuse.
   async function loadXslt() {
     if (_xslt) return _xslt;
     const url = (_baseUrl ? _baseUrl + "/" : "") + "canonical.xslt";
@@ -39,8 +37,7 @@ const UsawaVerifier = (() => {
     return _xslt;
   }
 
-  // Produce a deterministic string from an XML doc via XSLT.
-  // This is what gets signed / hashed — same input always yields same output.
+  // XSLT-transform an XML doc into a deterministic string for signing/hashing.
   async function toCanonical(xmlDoc) {
     const xslt = await loadXslt();
     const out = xslt.transformToDocument(xmlDoc);
@@ -50,8 +47,7 @@ const UsawaVerifier = (() => {
     return c;
   }
 
-  // Fetch an XML file, validate against schema, parse into DOM.
-  // This is the single entry point for all XML loading.
+  // Fetch XML, validate against XSD schema, return parsed DOM + raw text.
   async function fetchXml(filename) {
     const url = (_baseUrl ? _baseUrl + "/" : "") + filename;
     const resp = await fetch(url, { cache: "no-store" });
@@ -73,7 +69,7 @@ const UsawaVerifier = (() => {
     return { doc, text };
   }
 
-  /** First matching element (tries bare tag, then namespaced). */
+  // First matching child element (bare or namespaced).
   function el(parent, tag) {
     return (
       parent.getElementsByTagName(tag)[0] ||
@@ -82,22 +78,20 @@ const UsawaVerifier = (() => {
     );
   }
 
-  /** Trimmed text content of first matching element. */
+  // Text content of first matching child, trimmed.
   function txt(parent, tag) {
     const e = el(parent, tag);
     if (!e) throw new Error("Missing <" + tag + ">");
     return e.textContent.trim();
   }
 
-  /** All matching elements as an array.. */
+  // All matching child elements as an array.
   function els(parent, tag) {
     const a = Array.from(parent.getElementsByTagName(tag));
     return a.length ? a : Array.from(parent.getElementsByTagNameNS(NS, tag));
   }
 
-  //  Crypto primitives
-
-  /** Convert a hex string to Uint8Array. Throws on invalid hex. */
+  // Hex string → Uint8Array.
   function hexToBytes(hex) {
     if (hex.length % 2 !== 0) throw new Error("Odd-length hex string");
     const bytes = new Uint8Array(hex.length / 2);
@@ -109,19 +103,19 @@ const UsawaVerifier = (() => {
     return bytes;
   }
 
-  /** SHA-512 hash of a string, returned as lowercase hex. */
+  // SHA-512 hash → lowercase hex.
   function sha512hex(str) {
     return sodium.to_hex(sodium.crypto_hash(str));
   }
 
-  /** Extract { hex, keyid } from the first <sig> child of an element. */
+  // Extract signature hex and keyid from <sig> child.
   function getSig(parent) {
     const s = el(parent, "sig");
     if (!s) throw new Error("Missing <sig> in <" + parent.tagName + ">");
     return { hex: s.textContent.trim(), keyid: s.getAttribute("keyid") };
   }
 
-  /** Validate Ed25519 parameter sizes. */
+  // Sanity-check Ed25519 signature (64 bytes) and public key (32 bytes).
   function assertSigParams(sigBytes, pubkeyBytes, ctx) {
     if (sigBytes.length !== 64)
       throw new Error(
@@ -133,8 +127,7 @@ const UsawaVerifier = (() => {
       );
   }
 
-  // Verify a ledger (state file) signature.
-  // Ledger sigs sign the raw canonical bytes directly (not hashed).
+  // Verify ledger sig: Ed25519 over raw canonical bytes.
   function verifyLedgerSig(canonical, sigHex, keyidHex, ctx) {
     const sig = hexToBytes(sigHex);
     const msg = new TextEncoder().encode(canonical);
@@ -145,8 +138,7 @@ const UsawaVerifier = (() => {
       throw new Error("Signature invalid — " + ctx);
   }
 
-  // Verify an entry signature.
-  // Entry sigs sign sha512(canonical), not the raw bytes.
+  // Verify entry sig: Ed25519 over sha512(canonical).
   function verifyEntrySig(canonical, sigHex, keyidHex, ctx) {
     const sig = hexToBytes(sigHex);
     const hash = sodium.crypto_hash(canonical);
@@ -157,7 +149,7 @@ const UsawaVerifier = (() => {
       throw new Error("Signature invalid — " + ctx);
   }
 
-  // Wrap a bare <entry> element into its own Document so XSLT can process it.
+  // Wrap bare <entry> into a standalone Document for XSLT.
   function entryToDoc(entryEl) {
     const doc = document.implementation.createDocument(NS, "entry", null);
     const root = doc.documentElement;
@@ -166,10 +158,8 @@ const UsawaVerifier = (() => {
     return doc;
   }
 
-  // Verify one entry in the chain:
-  //   1. Its <parent> must equal the digest of the previous entry (chain link).
-  //   2. Canonicalise, then verify Ed25519 sig over sha512(canonical).
-  // Returns { digest, serial } — digest becomes the next expectedParent.
+  // Verify one entry: check parent digest matches chain, then verify signature.
+  // Returns { digest, serial } — digest feeds into the next entry's parent check.
   async function verifyEntry(entryEl, expectedParent) {
     const data = el(entryEl, "data");
     const serial = txt(data, "serial");
@@ -196,11 +186,8 @@ const UsawaVerifier = (() => {
     return { digest: sha512hex(canonical), serial };
   }
 
-  // Verify a ledger state file (zero.xml or state_N.xml):
-  //   1. Strip entries, canonicalise the header.
-  //   2. Verify Ed25519 sig over the canonical header bytes.
+  // Verify a ledger file: strip entries, canonicalise header, check signature.
   // Returns { incomingDigest, serial, entries }.
-  // incomingDigest is the chain head at this serial.
   async function verifyLedgerDoc(doc, filename) {
     const root = doc.documentElement;
     const incoming = el(root, "incoming");
@@ -222,13 +209,9 @@ const UsawaVerifier = (() => {
     };
   }
 
-  // Full chain verification — the main entry point.
-  //   Step 1: Verify zero.xml (genesis). Get the initial chain head digest.
-  //   Step 2: Walk entries in full.xml by serial. For each entry, check
-  //           parent == previous digest, verify signature, advance chain head.
-  //   Step 3: For each state snapshot, confirm its digest matches the
-  //           entry digest at that serial (proves the snapshot is consistent).
-  // Returns { log, entryXmlBySerial }. Throws on first failure.
+  // Main entry point: verify genesis → walk entries → check state snapshots.
+  // Each entry's parent must match the previous digest (chain link).
+  // Throws on first failure. Returns { log, entryXmlBySerial }.
   async function verifyChain() {
     const log = [];
     const entryXmlBySerial = {};
@@ -325,8 +308,7 @@ const UsawaVerifier = (() => {
     return { log, entryXmlBySerial };
   }
 
-  // Collect all <entry> elements, keeping only the first per serial.
-  // full.xml may contain entries that also appear in state files.
+  // Deduplicate entries by serial (full.xml may overlap with state files).
   function deduplicateEntries(doc) {
     const all = Array.from(doc.getElementsByTagName("entry")).concat(
       Array.from(doc.getElementsByTagNameNS(NS, "entry")),
