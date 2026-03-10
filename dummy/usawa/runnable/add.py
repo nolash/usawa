@@ -60,8 +60,8 @@ class Context:
     def from_args(args):
         ctx = Context()
         ctx.unit = arg.src_unit
-        if ctx.unit == None:
-            ctx.unit = ctx.units[0][0]
+        #if ctx.unit == None:
+        #    ctx.unit = ctx.units[0][0]
         ctx.uidx = UnitIndex(ctx.unit)
         if args.description != None:
             ctx.description = args.description
@@ -180,7 +180,7 @@ def do_interactive(ctx):
       
         if amount == None:
             v = input_or_default('Entry {} amount'.format(k), ctx.amount)
-            amount = parse_amount(uidx, ctx.unit, v)
+            amount = parse_amount(uidx, uidx.default(), v)
         amount *= -1
 
         ctx.part.append(EntryPart(ctx.unit, o[k][0], o[k][1], amount, debit=k=='src'))
@@ -206,7 +206,7 @@ for o in ctx.attach:
     except FileExistsError:
         logg.info('asset already in store: {}'.format(o))
 entry.sign(wallet)
-store.add_entry(entry, update_ledger=True)
+#store.add_entry(entry, update_ledger=True)
 ledger.truncate()
 ledger.sign()
 ctx.f.write(ledger.to_string())

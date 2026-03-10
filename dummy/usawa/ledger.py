@@ -709,6 +709,15 @@ class Ledger:
         return self.cur
 
 
+    """Returns the serial of the last entry in the ledger.
+
+    :return: serial
+    :rtype: int
+    """
+    def current_serial(self):
+        return self.serial
+
+
     """Generate canonical XML for signature material.
 
     :return: Signature material.

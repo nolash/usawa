@@ -27,10 +27,10 @@ class UnitIndex:
     """
 #    def __init__(self, base, precision=None):
     def __init__(self, sym, precision=None):
-#        self.base = base
+        self.base = sym
         if precision == None:
             precision = UnitIndex.default_precision
-        self.detail = {sym: precision}
+        self.detail = {self.base: precision}
 #        self.exchange = {base: UnitIndex.default_exchange}
 
 
@@ -46,7 +46,11 @@ class UnitIndex:
     #def add(self, sym, precision=2, ex=1000000000):
     def add(self, sym, precision=2):
         self.detail[sym] = precision
-    
+   
+
+    def default(self):
+        return self.base
+
 
     """Create a unit index object from XML.
 
