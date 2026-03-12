@@ -134,17 +134,19 @@ const UsawaApp = (() => {
     badge.title = "Verifying\u2026";
 
     try {
-      const resp = await fetch(srcUrl("full.xml"), { cache: "no-store" });
-      if (!resp.ok) throw new Error("Failed to fetch full.xml");
+      const resp = await fetch(srcUrl(FULL_FILE), { cache: "no-store" });
+      if (!resp.ok) throw new Error("Failed to fetch " + FULL_FILE);
       const text = await resp.text();
 
       const v = UsawaSchema.validate(text);
       if (!v.valid)
-        throw new Error("full.xml schema errors:\n  " + v.errors.join("\n  "));
+        throw new Error(
+          FULL_FILE + " schema errors:\n  " + v.errors.join("\n  "),
+        );
 
       const doc = new DOMParser().parseFromString(text, "application/xml");
       if (doc.querySelector("parsererror"))
-        throw new Error("XML parse error in full.xml");
+        throw new Error("XML parse error in " + FULL_FILE);
 
       cache.doc = doc;
       cache.text = text;
