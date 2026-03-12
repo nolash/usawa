@@ -42,8 +42,10 @@ const UsawaVerifier = (() => {
   }
 
   // Fetch XML, validate against XSD schema, return parsed DOM + raw text.
+  // When a remote base URL is set, strip any local directory prefix from the filename.
   async function fetchXml(filename) {
-    const url = (_baseUrl ? _baseUrl + "/" : "") + filename;
+    const name = _baseUrl ? filename.replace(/^.*\//, "") : filename;
+    const url = (_baseUrl ? _baseUrl + "/" : "") + name;
     const resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) throw new Error("Failed to fetch " + filename);
     const text = await resp.text();
@@ -222,7 +224,7 @@ const UsawaVerifier = (() => {
       msg: "Ledger " + ZERO_FILE + " sig valid (serial=" + zero.serial + ")",
     });
 
-    // Step 2 — walk entries from full.xml
+    // Step 2 — walk entries from full export
     const { doc: fullDoc } = await fetchXml(FULL_FILE);
     const entries = deduplicateEntries(fullDoc);
     const digestBySerial = {};
@@ -245,7 +247,7 @@ const UsawaVerifier = (() => {
       prevDigest = e.digest;
     }
 
-    // Step 3 — verify state snapshots
+    // Step 3 — verify state snapshots (if listed).
     for (const filename of STATE_FILES) {
       const { doc: stateDoc } = await fetchXml(filename);
       const state = await verifyLedgerDoc(stateDoc, filename);

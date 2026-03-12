@@ -114,7 +114,9 @@ const UsawaApp = (() => {
 
   function srcUrl(filename) {
     const b = UsawaVerifier.getBaseUrl();
-    return b ? b + "/" + filename : filename;
+    // Strip local directory prefix when fetching from a remote base URL.
+    const name = b ? filename.replace(/^.*\//, "") : filename;
+    return b ? b + "/" + name : filename;
   }
 
   // Data loading

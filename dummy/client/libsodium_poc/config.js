@@ -1,14 +1,9 @@
 // Config
 
-const ZERO_FILE = "assets/myledger.xml";
-const FULL_FILE = "assets/ledger_export_20260311_232710.xml";
-const STATE_FILES = [
-  "assets/entry_00001.xml",
-  "assets/entry_00002.xml",
-  "assets/entry_00003.xml",
-  "assets/entry_00004.xml",
-  "assets/entry_00005.xml",
-  "assets/entry_00006.xml",
-  "assets/entry_00007.xml",
-  "assets/entry_00008.xml",
-];
+// Genesis ledger (zero state) and full export filenames.
+const ZERO_FILE = "assets/start.xml";
+const FULL_FILE = "assets/full2.xml";
+
+// Local-only: explicit list of state snapshot files.
+// Leave empty when loading remotely — snapshots are fetched by digest hash.
+const STATE_FILES = [];
