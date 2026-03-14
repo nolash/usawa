@@ -42,10 +42,14 @@ const UsawaVerifier = (() => {
   }
 
   // Fetch XML, validate against XSD schema, return parsed DOM + raw text.
-  // When a remote base URL is set, strip any local directory prefix from the filename.
+  // Uses DATA_MODE and BASE_URL from config.js
   async function fetchXml(filename) {
-    const name = _baseUrl ? filename.replace(/^.*\//, "") : filename;
-    const url = (_baseUrl ? _baseUrl + "/" : "") + name;
+    let url = filename;
+    if (typeof DATA_MODE !== "undefined" && DATA_MODE === "remote") {
+      // In remote mode, strip local prefix and use BASE_URL
+      const name = filename.replace(/^.*\//, "");
+      url = (typeof BASE_URL !== "undefined" ? BASE_URL + "/" : "") + name;
+    }
     const resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) throw new Error("Failed to fetch " + filename);
     const text = await resp.text();

@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ledger xmlns="http://usawa.defalsify.org/" version="1">
+  <topic>e42f4b79a536828af04b6061c399d1c7f5561147adb0e83a5df649aae2102d1bdce37e81dbf58cb57b12d839c842f8a20006ceba2a2bfa80401cd0cb56645744</topic>
+  <generated>2026-03-12T08:36:51Z</generated>
+  <src>defalsify.org</src>
+  <units base="BTC">
+    <unit sym="BTC">
+      <precision>2</precision>
+      <exchange>1000000000</exchange>
+    </unit>
+  </units>
+  <identity keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36" didtype="usawa"/>
+  <incoming serial="0">
+    <real unit="BTC">
+      <income>0</income>
+      <expense>-8000</expense>
+      <asset>-8000</asset>
+      <liability>0</liability>
+    </real>
+  </incoming>
+  <entry>
+    <data>
+      <parent>7e655082b858979129ce4379fd4a740c504e4fc4a2258b8ee1b25598cf35ccfe6d7ca6e4e0cae2ee5c621bef0d2337eb54de68bf0414582ac140dbe67f9016e3</parent>
+      <ref>4ad51980-d6b6-43cf-92ec-46775ec299f2</ref>
+      <serial>6</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:30:32Z</dateTimeRegistered>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>8000</amount>
+      </debit>
+      <credit type="liability">
+        <unit>BTC</unit>
+        <account>foobar</account>
+        <amount>-8000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">033c8d1c2cba58b911e9249c7836462c0be75d8d3a981fbeb6016267c24d00f08d92d2e8a0f64bb418b2b3f3ebea6acdf11a3b2b5a535e6397794281c42b700f</sig>
+  </entry>
+</ledger>

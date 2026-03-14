@@ -1,0 +1,207 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ledger xmlns="http://usawa.defalsify.org/" version="1">
+  <topic>e42f4b79a536828af04b6061c399d1c7f5561147adb0e83a5df649aae2102d1bdce37e81dbf58cb57b12d839c842f8a20006ceba2a2bfa80401cd0cb56645744</topic>
+  <generated>2026-03-12T08:33:17Z</generated>
+  <src>defalsify.org</src>
+  <units base="BTC">
+    <unit sym="BTC">
+      <precision>2</precision>
+      <exchange>1000000000</exchange>
+    </unit>
+  </units>
+  <identity keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36" didtype="usawa"/>
+  <incoming serial="0">
+    <real unit="BTC">
+      <income>-22000</income>
+      <expense>-71500</expense>
+      <asset>-28500</asset>
+      <liability>-13000</liability>
+    </real>
+    <digest algo="sha512">00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</digest>
+    <sig keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36" type="ed25519">6a47d965c6050116c1c2f3ae5c03b0ff0006fedb3a3ab6eaf1e796c1073d8da1e451a106c7848b94cad8e6082b8857f8a4bcf11110e46a5584feea824bc07a04</sig>
+  </incoming>
+  <entry>
+    <data>
+      <parent>00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</parent>
+      <ref>b81a607a-d416-4aa6-8e3b-83223a25fc91</ref>
+      <serial>1</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:27:22Z</dateTimeRegistered>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>5000</amount>
+      </debit>
+      <credit type="asset">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>-5000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">fbde690b8b637bf06530dd0539c3918c488e0e353fab596baf6fe695e4bd4703b5eb036f2fc90b64f0fc0ffa50bf70595887d57d021b587eb587254388284805</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>5293387d2e57eef37fc131e9c39e72901f3b538e5360584e2aeb7e576452967b60b4009057d8fa2577f8a343f024344137bb45be6f1dbe297e9a58e58331ab9d</parent>
+      <ref>1ea06d8b-3b46-47c7-b872-6253e0c8cd7a</ref>
+      <serial>2</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:27:41Z</dateTimeRegistered>
+      <description>general 2</description>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>7500</amount>
+      </debit>
+      <credit type="asset">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>-7500</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">10bf74b54bd1e85bb69177bfaf043390abab28b093d067b8962c80d69d41a28e22b492be08018d29f15eb125097b0c0480c2a10b4f1515a03c389a98b8f37b02</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>1ef4c25cd5140a5604053321a5adf4223fc067f0b6aeab05e6ac79a11a7a7a52ab61414e42ab7489d7b6d5c8bd879994db74e6cc3688b54437583140f6fdd89b</parent>
+      <ref>eb8ec820-75a6-412f-881f-946f219048d5</ref>
+      <serial>3</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:28:56Z</dateTimeRegistered>
+      <description>rental1</description>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>expense1</account>
+        <amount>4000</amount>
+      </debit>
+      <credit type="expense">
+        <unit>BTC</unit>
+        <account>expense1</account>
+        <amount>-4000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">e219a12ff41224aba591f188927a1bba3c0d8e9f6bc2687c77349c78851a6cbd0ab6d31dc729d346164a15937cf65ffa7756f6830b62dd9df153d9df958b080a</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>eaf81cedc9703bfea69590afb36378c11864124f542a408114d5ff3f5b8d8c21cdbddab464d70b0a3cde1b7183ffb80dd8b173a0de3d7737376ecd84823c915a</parent>
+      <ref>4a9b85f0-81b1-4a4c-9b62-8d42dbe6649a</ref>
+      <serial>4</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:29:21Z</dateTimeRegistered>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>5000</amount>
+      </debit>
+      <credit type="liability">
+        <unit>BTC</unit>
+        <account>l1</account>
+        <amount>-5000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">37556ad271c80cce48c9d5a90f3d5afdee504d56453b882c9060c54d4f1a9d17ed416192539579645fa3c12090a979426f0b8fbacd2c9b51831eae0856ba3705</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>19381341b3f6823840954457ac115fcfeba6d27c06fd7e6488054df298a8234939eefaffc55f8e2435beb48b4f3501372a79a98b23d793348f69858969befc32</parent>
+      <ref>8f280d38-3de0-4632-99bc-3699305e0711</ref>
+      <serial>5</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:30:02Z</dateTimeRegistered>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>4000</amount>
+      </debit>
+      <credit type="asset">
+        <unit>BTC</unit>
+        <account>asset/foo</account>
+        <amount>-4000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">dd569eaf27b2edfba7943f1130d05b1cc546a88fffabed4e1d07c149d638a0b36ef97da6bf95c6175e7a11cb2b4cd4ddd0996ccc35f1c990f891382e5e62ca06</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>7e655082b858979129ce4379fd4a740c504e4fc4a2258b8ee1b25598cf35ccfe6d7ca6e4e0cae2ee5c621bef0d2337eb54de68bf0414582ac140dbe67f9016e3</parent>
+      <ref>4ad51980-d6b6-43cf-92ec-46775ec299f2</ref>
+      <serial>6</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:30:32Z</dateTimeRegistered>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>8000</amount>
+      </debit>
+      <credit type="liability">
+        <unit>BTC</unit>
+        <account>foobar</account>
+        <amount>-8000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">033c8d1c2cba58b911e9249c7836462c0be75d8d3a981fbeb6016267c24d00f08d92d2e8a0f64bb418b2b3f3ebea6acdf11a3b2b5a535e6397794281c42b700f</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>5650d1f39db1ec52bce914dc39a6ad35283ef55acb911a8024cb8ff6aef5936a7529cd02048a6ac5f9975e0d5c8c090c819846ced55f84908f11d8bb952eccae</parent>
+      <ref>964684d5-11ac-4136-a829-589c42992887</ref>
+      <serial>7</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:31:28Z</dateTimeRegistered>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>10000</amount>
+      </debit>
+      <credit type="income">
+        <unit>BTC</unit>
+        <account>income1</account>
+        <amount>-10000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">7a612b5b357365ead68b5bd6b2a58eb6e78b9621141fd114db13908ff5c036f8d431a73a42be9aee87058479063f9daf24b22365e8c0c2b846cde6c4e766ea0a</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>7fe91dd84836393f50055b81714a148c5b96747ea0a71b34c7b2ee23d59bb57ceac4a8a994b1d43a6bb66a1e1275b6e8c404409ddd0934a0c57f07e0cd551a96</parent>
+      <ref>c367d177-292a-413e-960c-cf0f6cfea5ea</ref>
+      <serial>8</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:32:00Z</dateTimeRegistered>
+      <description>2nd income</description>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>12000</amount>
+      </debit>
+      <credit type="asset">
+        <unit>BTC</unit>
+        <account>income2</account>
+        <amount>-12000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">87581dd1a650c2dacb94e09c9025556adbdf4426b65a58dfc46696eb2d03ef2fae8ce56f26804d2687137c44e17f82ea2909ff7b62ae615ad65412bbf754a60e</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>be94b31f4b93e229f3dd1a03b1682f041283688b89fad0c2f1bb0fccd594ab8ff5875aff74905d250da442a42424ce9ad97066d5cd97d185d3acc1ba984cadfa</parent>
+      <ref>84b38081-a83e-4d3a-a0f4-97203c419a1c</ref>
+      <serial>9</serial>
+      <date>2026-03-12</date>
+      <dateTimeRegistered>2026-03-12T08:32:38Z</dateTimeRegistered>
+      <description>income</description>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>12000</amount>
+      </debit>
+      <credit type="income">
+        <unit>BTC</unit>
+        <account>inc2</account>
+        <amount>-12000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">62c9238037410132d4f2d676cd939fc49120b5bd9561a4aaa7283ea050e1e1d51dfc22137823b2e58f6e51fcafaa2697f72908f48d07178b21a5116f2fa1490b</sig>
+  </entry>
+</ledger>
