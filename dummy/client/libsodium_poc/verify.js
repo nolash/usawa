@@ -16,10 +16,11 @@ const UsawaVerifier = (() => {
 
   let _xslt = null;
 
-  // Fetch canonical.xslt once, cache for reuse.
+  // Fetch canonical.xslt once, cache for reuse. Always load from local directory.
   async function loadXslt() {
     if (_xslt) return _xslt;
-    const url = (_baseUrl ? _baseUrl + "/" : "") + "canonical.xslt";
+    
+    const url = "canonical.xslt";
     const resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) throw new Error("Failed to load canonical.xslt");
     const doc = new DOMParser().parseFromString(
@@ -42,9 +43,16 @@ const UsawaVerifier = (() => {
   }
 
   // Fetch XML, validate against XSD schema, return parsed DOM + raw text.
-  // When a remote base URL is set, strip any local directory prefix from the filename.
+  // When a remote base URL is set, handle hash-based filenames or strip local directory prefix.
   async function fetchXml(filename) {
-    const name = _baseUrl ? filename.replace(/^.*\//, "") : filename;
+    let name;
+    if (_baseUrl) {
+      // For remote mode: if filename looks like a hash (no path separators), use it directly
+      const isHash = !filename.includes('/') && !filename.includes('\\') && filename.length > 0;
+      name = isHash ? filename : filename.replace(/^.*\//, "");
+    } else {
+      name = filename;
+    }
     const url = (_baseUrl ? _baseUrl + "/" : "") + name;
     const resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) throw new Error("Failed to fetch " + filename);
@@ -208,24 +216,28 @@ const UsawaVerifier = (() => {
   // Main entry point: verify genesis → walk entries → check state snapshots.
   // Each entry's parent must match the previous digest (chain link).
   // Throws on first failure. Returns { log, entryXmlBySerial }.
-  async function verifyChain() {
+  async function verifyChain(zeroHash = null, fullHash = null) {
     const log = [];
     const entryXmlBySerial = {};
 
+    // For remote mode, use provided hashes instead of FULL_FILE/ZERO_FILE
+    const zeroFile = zeroHash || ZERO_FILE;
+    const fullFile = fullHash || FULL_FILE;
+
     // Step 1 — genesis ledger
-    const { doc: zeroDoc } = await fetchXml(ZERO_FILE);
-    const zero = await verifyLedgerDoc(zeroDoc, ZERO_FILE);
+    const { doc: zeroDoc } = await fetchXml(zeroFile);
+    const zero = await verifyLedgerDoc(zeroDoc, zeroFile);
     log.push({
       ok: true,
       type: "ledger",
-      file: ZERO_FILE,
+      file: zeroFile,
       serial: zero.serial,
       digest: zero.incomingDigest,
-      msg: "Ledger " + ZERO_FILE + " sig valid (serial=" + zero.serial + ")",
+      msg: "Ledger " + zeroFile + " sig valid (serial=" + zero.serial + ")",
     });
 
     // Step 2 — walk entries from full export
-    const { doc: fullDoc } = await fetchXml(FULL_FILE);
+    const { doc: fullDoc } = await fetchXml(fullFile);
     const entries = deduplicateEntries(fullDoc);
     const digestBySerial = {};
     let prevDigest = zero.incomingDigest;
@@ -238,7 +250,7 @@ const UsawaVerifier = (() => {
       log.push({
         ok: true,
         type: "entry",
-        file: FULL_FILE,
+        file: fullFile,
         serial: e.serial,
         digest: e.digest,
         msg: "Entry serial=" + e.serial + " sig valid · chain intact",
