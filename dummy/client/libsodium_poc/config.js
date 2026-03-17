@@ -16,5 +16,8 @@ const REMOTE_HASH =
 const ZERO_FILE = "zero.xml";
 const FULL_FILE = "full.xml";
 
+// Local attachments path
+const LOCAL_ATTACHMENTS_PATH = "example/attachments/";
+
 // Local state snapshots
 const STATE_FILES = [];
