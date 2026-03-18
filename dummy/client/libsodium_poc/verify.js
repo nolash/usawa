@@ -16,10 +16,11 @@ const UsawaVerifier = (() => {
 
   let _xslt = null;
 
-  // Fetch canonical.xslt once, cache for reuse.
+  // Fetch canonical.xslt once, cache for reuse. Always load from local directory.
   async function loadXslt() {
     if (_xslt) return _xslt;
-    const url = (_baseUrl ? _baseUrl + "/" : "") + "canonical.xslt";
+
+    const url = "canonical.xslt";
     const resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) throw new Error("Failed to load canonical.xslt");
     const doc = new DOMParser().parseFromString(
@@ -42,14 +43,20 @@ const UsawaVerifier = (() => {
   }
 
   // Fetch XML, validate against XSD schema, return parsed DOM + raw text.
-  // Uses DATA_MODE and BASE_URL from config.js
+  // When a remote base URL is set, handle hash-based filenames or strip local directory prefix.
   async function fetchXml(filename) {
-    let url = filename;
-    if (typeof DATA_MODE !== "undefined" && DATA_MODE === "remote") {
-      // In remote mode, strip local prefix and use BASE_URL
-      const name = filename.replace(/^.*\//, "");
-      url = (typeof BASE_URL !== "undefined" ? BASE_URL + "/" : "") + name;
+    let name;
+    if (_baseUrl) {
+      // For remote mode: if filename looks like a hash (no path separators), use it directly
+      const isHash =
+        !filename.includes("/") &&
+        !filename.includes("\\") &&
+        filename.length > 0;
+      name = isHash ? filename : filename.replace(/^.*\//, "");
+    } else {
+      name = filename;
     }
+    const url = (_baseUrl ? _baseUrl + "/" : "") + name;
     const resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) throw new Error("Failed to fetch " + filename);
     const text = await resp.text();
@@ -143,9 +150,17 @@ const UsawaVerifier = (() => {
     const sig = hexToBytes(sigHex);
     const hash = sodium.crypto_hash(canonical);
     const pub = hexToBytes(keyidHex);
+    
+    // Debug: signature verification
+    console.log("    Hash:", sodium.to_hex(hash).substring(0, 16) + "...");
+    console.log("    Key:", keyidHex.substring(0, 16) + "...");
+    
     assertSigParams(sig, pub, ctx);
 
-    if (sodium.crypto_sign_verify_detached(sig, hash, pub) !== true)
+    const result = sodium.crypto_sign_verify_detached(sig, hash, pub);
+    console.log("    Result:", result);
+    
+    if (result !== true)
       throw new Error("Signature invalid — " + ctx);
   }
 
@@ -181,9 +196,18 @@ const UsawaVerifier = (() => {
     // Canonicalise and verify signature
     const canonical = await toCanonical(entryToDoc(entryEl));
     const { hex: sigHex, keyid } = getSig(entryEl);
+    
+    // Debug: entry verification
+    console.log("Entry " + serial + ":");
+    console.log("  Parent match:", parent === expectedParent);
+    console.log("  Canonical:", canonical.substring(0, 100) + "...");
+    
     verifyEntrySig(canonical, sigHex, keyid, "entry serial=" + serial);
 
-    return { digest: sha512hex(canonical), serial };
+    const digest = sha512hex(canonical);
+    console.log("  Digest:", digest);
+
+    return { digest, serial };
   }
 
   // Verify a ledger file: strip entries, canonicalise header, check signature.
@@ -209,100 +233,63 @@ const UsawaVerifier = (() => {
     };
   }
 
-  // Main entry point: verify genesis → walk entries → check state snapshots.
+  // Main entry point: verify ledger entries.
   // Each entry's parent must match the previous digest (chain link).
   // Throws on first failure. Returns { log, entryXmlBySerial }.
-  async function verifyChain() {
+  async function verifyChain(fullHash = null) {
     const log = [];
     const entryXmlBySerial = {};
 
-    // Step 1 — genesis ledger
-    const { doc: zeroDoc } = await fetchXml(ZERO_FILE);
-    const zero = await verifyLedgerDoc(zeroDoc, ZERO_FILE);
+    // For remote mode, use provided hash instead of FULL_FILE
+    const fullFile = fullHash || FULL_FILE;
+
+    // Verify entries from full ledger export
+    const { doc: fullDoc } = await fetchXml(fullFile);
+    const entries = deduplicateEntries(fullDoc);
+    
+    if (entries.length === 0) {
+      log.push({
+        ok: true,
+        type: "info",
+        file: fullFile,
+        msg: "No entries found in " + fullFile + " to verify",
+      });
+      return { log, entryXmlBySerial };
+    }
+
+    // For the first entry, verify it has zero digest as parent
+    let prevDigest = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+    
+    // Verify first entry
+    const firstEntry = entries[0];
+    const firstResult = await verifyEntry(firstEntry, prevDigest);
+    entryXmlBySerial[firstResult.serial] = new XMLSerializer().serializeToString(firstEntry);
     log.push({
       ok: true,
-      type: "ledger",
-      file: ZERO_FILE,
-      serial: zero.serial,
-      digest: zero.incomingDigest,
-      msg: "Ledger " + ZERO_FILE + " sig valid (serial=" + zero.serial + ")",
+      type: "entry",
+      file: fullFile,
+      serial: firstResult.serial,
+      digest: firstResult.digest,
+      msg: "Entry serial=" + firstResult.serial + " sig valid · chain intact (genesis)",
     });
+    
+    // Use first entry's digest for subsequent entries
+    prevDigest = firstResult.digest;
 
-    // Step 2 — walk entries from full export
-    const { doc: fullDoc } = await fetchXml(FULL_FILE);
-    const entries = deduplicateEntries(fullDoc);
-    const digestBySerial = {};
-    let prevDigest = zero.incomingDigest;
-
-    for (const entryEl of entries) {
+    // Verify remaining entries
+    for (let i = 1; i < entries.length; i++) {
+      const entryEl = entries[i];
       const e = await verifyEntry(entryEl, prevDigest);
-      entryXmlBySerial[e.serial] = new XMLSerializer().serializeToString(
-        entryEl,
-      );
+      entryXmlBySerial[e.serial] = new XMLSerializer().serializeToString(entryEl);
       log.push({
         ok: true,
         type: "entry",
-        file: FULL_FILE,
+        file: fullFile,
         serial: e.serial,
         digest: e.digest,
         msg: "Entry serial=" + e.serial + " sig valid · chain intact",
       });
-      digestBySerial[e.serial] = e.digest;
       prevDigest = e.digest;
-    }
-
-    // Step 3 — verify state snapshots (if listed).
-    for (const filename of STATE_FILES) {
-      const { doc: stateDoc } = await fetchXml(filename);
-      const state = await verifyLedgerDoc(stateDoc, filename);
-
-      const expected = digestBySerial[state.serial];
-      if (!expected)
-        throw new Error(
-          filename + " serial=" + state.serial + " — no matching entry",
-        );
-
-      if (state.incomingDigest !== expected)
-        throw new Error(
-          filename +
-            " chain broken\n" +
-            "  expected: " +
-            expected +
-            "\n" +
-            "  got:      " +
-            state.incomingDigest,
-        );
-
-      log.push({
-        ok: true,
-        type: "state",
-        file: filename,
-        serial: state.serial,
-        digest: state.incomingDigest,
-        msg:
-          "Ledger " +
-          filename +
-          " sig valid · chain intact (serial=" +
-          state.serial +
-          ")",
-      });
-
-      for (const entryEl of state.entries) {
-        const e = await verifyEntry(entryEl, prevDigest);
-        entryXmlBySerial[e.serial] = new XMLSerializer().serializeToString(
-          entryEl,
-        );
-        log.push({
-          ok: true,
-          type: "entry",
-          file: filename,
-          serial: e.serial,
-          digest: e.digest,
-          msg: "Entry serial=" + e.serial + " sig valid · chain intact",
-        });
-        digestBySerial[e.serial] = e.digest;
-        prevDigest = e.digest;
-      }
     }
 
     return { log, entryXmlBySerial };

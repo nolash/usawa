@@ -344,3 +344,23 @@ button {
   font-size: 0.76rem;
   color: #bbb;
 }
+
+/* ── Attachment download button ── */
+.download-btn {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.7rem;
+  background: #2a5f2a;
+  color: #fff;
+  border: 1px solid #3a7f3a;
+  border-radius: 3px;
+  cursor: pointer;
+  margin-left: 8px;
+}
+.download-btn:hover {
+  background: #3a7f3a;
+}
+.download-unavailable {
+  color: #888;
+  font-size: 0.7rem;
+  margin-left: 8px;
+}

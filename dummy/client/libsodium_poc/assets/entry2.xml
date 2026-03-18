@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ledger xmlns="http://usawa.defalsify.org/" version="1">
+  <topic>e42f4b79a536828af04b6061c399d1c7f5561147adb0e83a5df649aae2102d1bdce37e81dbf58cb57b12d839c842f8a20006ceba2a2bfa80401cd0cb56645744</topic>
+  <generated>2026-03-14T16:56:09Z</generated>
+  <src>defalsify.org</src>
+  <units base="BTC">
+    <unit sym="BTC">
+      <precision>2</precision>
+      <exchange>1000000000</exchange>
+    </unit>
+  </units>
+  <identity keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36" didtype="usawa"/>
+  <incoming serial="0">
+    <real unit="BTC">
+      <income>0</income>
+      <expense>-7000</expense>
+      <asset>-7000</asset>
+      <liability>0</liability>
+    </real>
+  </incoming>
+  <entry>
+    <data>
+      <parent>64c04f9019c698d7971475635ea87ded30c782c7bc689ac7d7549fc107976e0546b8e8feabe6af053970d7424257872e330d6d10deff23f1303ff9e1e788f73c</parent>
+      <ref>665d91ae-0450-401c-a5a5-9395c839550c</ref>
+      <serial>2</serial>
+      <date>2026-03-14</date>
+      <dateTimeRegistered>2026-03-14T16:53:56Z</dateTimeRegistered>
+      <description>engine repair</description>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>7000</amount>
+      </debit>
+      <credit type="liability">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>-7000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">b06fe673bfa4b5ef21417aab8e14bd9db3753bfa6359f74aa0160332bc8938d59a06aa25b2152d65de21c98e9fbafaeb72c6c325290678b8e045c57a8b08130f</sig>
+  </entry>
+</ledger>

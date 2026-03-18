@@ -1,0 +1,86 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ledger xmlns="http://usawa.defalsify.org/" version="1">
+  <topic>66a739edb189684585bde211f9c29f3a47616584cbe82175f88cb4a6329f9748aea04553db62e5b1bfbd7d121356e91fe2c6142a3d2ec9664099d0be203b87e4</topic>
+  <generated>2026-03-14T23:36:02Z</generated>
+  <src>defalsify.org</src>
+  <units base="BTC">
+    <unit sym="BTC">
+      <precision>2</precision>
+      <exchange>1000000000</exchange>
+    </unit>
+  </units>
+  <identity keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36" didtype="usawa"/>
+  <incoming serial="0">
+    <real unit="BTC">
+      <income>0</income>
+      <expense>-27500</expense>
+      <asset>-15200</asset>
+      <liability>-12300</liability>
+    </real>
+    <digest algo="sha512">00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</digest>
+    <sig keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36" type="ed25519">5f05a6c2d7f9b9f9a391ef6d6ea45baf813f1cead8aa647b6168b855d8300ed8e99c952142e08e8ac34ba5680e49ae1eabb98881f62429ec785f2057ff08b809</sig>
+  </incoming>
+  <entry>
+    <data>
+      <parent>00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</parent>
+      <ref>098c8a3d-f755-43f9-bf13-da2608687abe</ref>
+      <serial>1</serial>
+      <date>2026-03-14</date>
+      <dateTimeRegistered>2026-03-14T23:34:34Z</dateTimeRegistered>
+      <description>art purchase</description>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>12000</amount>
+      </debit>
+      <credit type="asset">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>-12000</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">b6c7f4dd5d095e0c9386edb0f78755272409a495a7dd7e18cb7f2317b6064c91bbcdc2dc656bd506dc2e0a61d0146caaadc2293d5df47fcbd9e96af1ed7fc401</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>19f895d00ca48bf1e0cd6d4281d892c1b3b86e0c3c7b0e7418fa4dbe4642a339e770a87177dd6864031ffc3c0528296a544385a067a33df80c7abe090140e6a7</parent>
+      <ref>ebac1c7a-94a9-4443-bbbb-55065e613a69</ref>
+      <serial>2</serial>
+      <date>2026-03-14</date>
+      <dateTimeRegistered>2026-03-14T23:35:04Z</dateTimeRegistered>
+      <description>laptop purchase</description>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>3200</amount>
+      </debit>
+      <credit type="asset">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>-3200</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">b199339dd508420186d5a27c924eff4054be7360a37663ce09e3b8b2956612a7691b57bf3e4f732708d346aaf06898226b20cd73b153a86961698013dde29805</sig>
+  </entry>
+  <entry>
+    <data>
+      <parent>ba8f5d4deeee8f321fdfff77a1841d31940ca664ffb2ae7faa9a3ff5df4c294cd7c988175f4473317e4833e9bf96350dd0af3f9f599cb671d7900284072c2544</parent>
+      <ref>f5ca9849-3cf9-41c5-8dd8-b0dc746728ac</ref>
+      <serial>3</serial>
+      <date>2026-03-14</date>
+      <dateTimeRegistered>2026-03-14T23:35:44Z</dateTimeRegistered>
+      <description>car repair</description>
+      <debit type="expense">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>12300</amount>
+      </debit>
+      <credit type="liability">
+        <unit>BTC</unit>
+        <account>general</account>
+        <amount>-12300</amount>
+      </credit>
+    </data>
+    <sig type="ed25519" keyid="ee5efda2138f032b3abb72909d989cf6501f158a92203e52460d455c32d78c36">c07c4d5e9a95e941c6511b02e2fd82e3985cd6a4778bce51aec7616da4b8b48b906745a6b1b2919a238a0739d4f8619eee4ca462ed5eb9ec6331800228b37b0e</sig>
+  </entry>
+</ledger>

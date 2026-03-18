@@ -81,42 +81,30 @@ const UsawaApp = (() => {
   window.addEventListener("load", () =>
     waitForSodium(() => {
       sodiumReady = true;
-      loadData();
+      // Initialize base URL for remote mode
+      if (MODE === "remote") {
+        UsawaVerifier.setBaseUrl(BASE_URL);
+      }
+      // Use configured hashes for remote mode
+      const fullHash = MODE === "remote" ? REMOTE_HASH : null;
+      loadData(fullHash);
     }),
   );
 
-  // Source selector
-
-  function toggleSource() {
-    const remote = document.querySelector(
-      'input[name="src"][value="remote"]',
-    ).checked;
-    document.getElementById("remoteUrl").disabled = !remote;
-    document.getElementById("srcApply").disabled = !remote;
-    if (!remote) {
-      UsawaVerifier.setBaseUrl("");
-      document.getElementById("remoteUrl").value = "";
-      invalidateCache();
-      loadData();
-    }
-  }
-
-  function applySource() {
-    const url = document.getElementById("remoteUrl").value.trim();
-    if (!url) {
-      err("Enter a URL");
-      return;
-    }
-    UsawaVerifier.setBaseUrl(url);
-    invalidateCache();
-    loadData();
-  }
 
   function srcUrl(filename) {
     const b = UsawaVerifier.getBaseUrl();
+    if (!b) return filename;
+    
+    // For remote mode: if filename looks like a hash (no path separators), use it directly
+    const isHash = !filename.includes('/') && !filename.includes('\\') && filename.length > 0;
+    if (isHash) {
+      return b + "/" + filename;
+    }
+    
     // Strip local directory prefix when fetching from a remote base URL.
-    const name = b ? filename.replace(/^.*\//, "") : filename;
-    return b ? b + "/" + name : filename;
+    const name = filename.replace(/^.*\//, "");
+    return b + "/" + name;
   }
 
   // Data loading
@@ -126,7 +114,7 @@ const UsawaApp = (() => {
     cache.verify = cache.xmlBySerial = null;
   }
 
-  async function loadData() {
+  async function loadData(hash = null) {
     if (!sodiumReady) return;
 
     status.innerHTML = "";
@@ -136,19 +124,22 @@ const UsawaApp = (() => {
     badge.title = "Verifying\u2026";
 
     try {
-      const resp = await fetch(srcUrl(FULL_FILE), { cache: "no-store" });
-      if (!resp.ok) throw new Error("Failed to fetch " + FULL_FILE);
+      const isRemote = MODE === "remote";
+      const fetchUrl = isRemote && hash ? srcUrl(hash) : srcUrl(FULL_FILE);
+      
+      const resp = await fetch(fetchUrl, { cache: "no-store" });
+      if (!resp.ok) throw new Error("Failed to fetch " + (hash || FULL_FILE));
       const text = await resp.text();
 
       const v = UsawaSchema.validate(text);
       if (!v.valid)
         throw new Error(
-          FULL_FILE + " schema errors:\n  " + v.errors.join("\n  "),
+          (hash || FULL_FILE) + " schema errors:\n  " + v.errors.join("\n  "),
         );
 
       const doc = new DOMParser().parseFromString(text, "application/xml");
       if (doc.querySelector("parsererror"))
-        throw new Error("XML parse error in " + FULL_FILE);
+        throw new Error("XML parse error in " + (hash || FULL_FILE));
 
       cache.doc = doc;
       cache.text = text;
@@ -158,7 +149,7 @@ const UsawaApp = (() => {
 
       buildXmlBySerial(doc);
       renderTab(activeTab);
-      verifyInBackground();
+      verifyInBackground(hash);
     } catch (e) {
       panel.innerHTML = "";
       err(e.message);
@@ -191,9 +182,9 @@ const UsawaApp = (() => {
   }
 
   // Background verification; updates trust badge when done.
-  async function verifyInBackground() {
+  async function verifyInBackground(fullHash = null) {
     try {
-      cache.verify = await UsawaVerifier.verifyChain();
+      cache.verify = await UsawaVerifier.verifyChain(fullHash);
       badge.className = "badge-ok";
       badge.textContent = "\u2713";
       badge.title = "All entries are authentic and untampered";
@@ -254,7 +245,5 @@ const UsawaApp = (() => {
     renderTab,
     mkTable,
     addRow,
-    toggleSource,
-    applySource,
   };
 })();

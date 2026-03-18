@@ -164,11 +164,25 @@ const UsawaAggregator = (() => {
     const aEls = entryEl.getElementsByTagName("att");
     for (let i = 0; i < aEls.length; i++) {
       const a = aEls[i];
+      
+      // Parse lookup elements
+      const lookups = [];
+      const lookupEls = a.getElementsByTagName("lookup");
+      for (let j = 0; j < lookupEls.length; j++) {
+        const lookup = lookupEls[j];
+        lookups.push({
+          method: lookup.getAttribute("method") || "",
+          value: lookup.textContent.trim()
+        });
+      }
+      
       atts.push({
         mime: a.getAttribute("mime") || "",
         uuid: a.getAttribute("uuid") || "",
         filename: a.getAttribute("filename") || "",
         digest: a.getAttribute("digest") || "",
+        digestAlgo: a.getAttribute("digestalgo") || "sha256", // default to sha256
+        lookups: lookups
       });
     }
     return atts;

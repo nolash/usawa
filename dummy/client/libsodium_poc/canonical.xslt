@@ -96,8 +96,6 @@
 
   <xsl:template match="u:entry">
     <xsl:variable name="data" select="u:data"/>
-    <xsl:variable name="debit" select="$data/u:debit"/>
-    <xsl:variable name="credit" select="$data/u:credit"/>
     <xsl:variable name="canonical">
       <xsl:value-of select="'&lt;entry xmlns=&quot;http://usawa.defalsify.org/&quot;&gt;'"/>
       <xsl:text>&lt;data&gt;</xsl:text>
@@ -107,16 +105,20 @@
       <xsl:value-of select="concat('&lt;date&gt;', normalize-space($data/u:date), '&lt;/date&gt;')"/>
       <xsl:value-of select="concat('&lt;dateTimeRegistered&gt;', normalize-space($data/u:dateTimeRegistered), '&lt;/dateTimeRegistered&gt;')"/>
       <xsl:value-of select="concat('&lt;description&gt;', normalize-space($data/u:description), '&lt;/description&gt;')"/>
-      <xsl:value-of select="concat('&lt;debit type=&quot;', $debit/@type, '&quot;&gt;')"/>
-      <xsl:value-of select="concat('&lt;unit&gt;', normalize-space($debit/u:unit), '&lt;/unit&gt;')"/>
-      <xsl:value-of select="concat('&lt;account&gt;', normalize-space($debit/u:account), '&lt;/account&gt;')"/>
-      <xsl:value-of select="concat('&lt;amount&gt;', normalize-space($debit/u:amount), '&lt;/amount&gt;')"/>
-      <xsl:text>&lt;/debit&gt;</xsl:text>
-      <xsl:value-of select="concat('&lt;credit type=&quot;', $credit/@type, '&quot;&gt;')"/>
-      <xsl:value-of select="concat('&lt;unit&gt;', normalize-space($credit/u:unit), '&lt;/unit&gt;')"/>
-      <xsl:value-of select="concat('&lt;account&gt;', normalize-space($credit/u:account), '&lt;/account&gt;')"/>
-      <xsl:value-of select="concat('&lt;amount&gt;', normalize-space($credit/u:amount), '&lt;/amount&gt;')"/>
-      <xsl:text>&lt;/credit&gt;</xsl:text>
+      <xsl:for-each select="$data/u:debit">
+        <xsl:value-of select="concat('&lt;debit type=&quot;', @type, '&quot;&gt;')"/>
+        <xsl:value-of select="concat('&lt;unit&gt;', normalize-space(u:unit), '&lt;/unit&gt;')"/>
+        <xsl:value-of select="concat('&lt;account&gt;', normalize-space(u:account), '&lt;/account&gt;')"/>
+        <xsl:value-of select="concat('&lt;amount&gt;', normalize-space(u:amount), '&lt;/amount&gt;')"/>
+        <xsl:text>&lt;/debit&gt;</xsl:text>
+      </xsl:for-each>
+      <xsl:for-each select="$data/u:credit">
+        <xsl:value-of select="concat('&lt;credit type=&quot;', @type, '&quot;&gt;')"/>
+        <xsl:value-of select="concat('&lt;unit&gt;', normalize-space(u:unit), '&lt;/unit&gt;')"/>
+        <xsl:value-of select="concat('&lt;account&gt;', normalize-space(u:account), '&lt;/account&gt;')"/>
+        <xsl:value-of select="concat('&lt;amount&gt;', normalize-space(u:amount), '&lt;/amount&gt;')"/>
+        <xsl:text>&lt;/credit&gt;</xsl:text>
+      </xsl:for-each>
       <xsl:for-each select="$data/u:attachment">
         <xsl:value-of select="concat('&lt;attachment mime=&quot;', @mime, '&quot;&gt;')"/>
         <xsl:value-of select="concat('&lt;digest algo=&quot;', u:digest/@algo, '&quot;&gt;', normalize-space(u:digest), '&lt;/digest&gt;')"/>
@@ -130,8 +132,6 @@
 
   <xsl:template match="entry">
     <xsl:variable name="data" select="data"/>
-    <xsl:variable name="debit" select="$data/debit"/>
-    <xsl:variable name="credit" select="$data/credit"/>
     <xsl:variable name="canonical">
       <xsl:value-of select="'&lt;entry xmlns=&quot;http://usawa.defalsify.org/&quot;&gt;'"/>
       <xsl:text>&lt;data&gt;</xsl:text>
@@ -141,16 +141,20 @@
       <xsl:value-of select="concat('&lt;date&gt;', normalize-space($data/date), '&lt;/date&gt;')"/>
       <xsl:value-of select="concat('&lt;dateTimeRegistered&gt;', normalize-space($data/dateTimeRegistered), '&lt;/dateTimeRegistered&gt;')"/>
       <xsl:value-of select="concat('&lt;description&gt;', normalize-space($data/description), '&lt;/description&gt;')"/>
-      <xsl:value-of select="concat('&lt;debit type=&quot;', $debit/@type, '&quot;&gt;')"/>
-      <xsl:value-of select="concat('&lt;unit&gt;', normalize-space($debit/unit), '&lt;/unit&gt;')"/>
-      <xsl:value-of select="concat('&lt;account&gt;', normalize-space($debit/account), '&lt;/account&gt;')"/>
-      <xsl:value-of select="concat('&lt;amount&gt;', normalize-space($debit/amount), '&lt;/amount&gt;')"/>
-      <xsl:text>&lt;/debit&gt;</xsl:text>
-      <xsl:value-of select="concat('&lt;credit type=&quot;', $credit/@type, '&quot;&gt;')"/>
-      <xsl:value-of select="concat('&lt;unit&gt;', normalize-space($credit/unit), '&lt;/unit&gt;')"/>
-      <xsl:value-of select="concat('&lt;account&gt;', normalize-space($credit/account), '&lt;/account&gt;')"/>
-      <xsl:value-of select="concat('&lt;amount&gt;', normalize-space($credit/amount), '&lt;/amount&gt;')"/>
-      <xsl:text>&lt;/credit&gt;</xsl:text>
+      <xsl:for-each select="$data/debit">
+        <xsl:value-of select="concat('&lt;debit type=&quot;', @type, '&quot;&gt;')"/>
+        <xsl:value-of select="concat('&lt;unit&gt;', normalize-space(unit), '&lt;/unit&gt;')"/>
+        <xsl:value-of select="concat('&lt;account&gt;', normalize-space(account), '&lt;/account&gt;')"/>
+        <xsl:value-of select="concat('&lt;amount&gt;', normalize-space(amount), '&lt;/amount&gt;')"/>
+        <xsl:text>&lt;/debit&gt;</xsl:text>
+      </xsl:for-each>
+      <xsl:for-each select="$data/credit">
+        <xsl:value-of select="concat('&lt;credit type=&quot;', @type, '&quot;&gt;')"/>
+        <xsl:value-of select="concat('&lt;unit&gt;', normalize-space(unit), '&lt;/unit&gt;')"/>
+        <xsl:value-of select="concat('&lt;account&gt;', normalize-space(account), '&lt;/account&gt;')"/>
+        <xsl:value-of select="concat('&lt;amount&gt;', normalize-space(amount), '&lt;/amount&gt;')"/>
+        <xsl:text>&lt;/credit&gt;</xsl:text>
+      </xsl:for-each>
       <xsl:for-each select="$data/attachment">
         <xsl:value-of select="concat('&lt;attachment mime=&quot;', @mime, '&quot;&gt;')"/>
         <xsl:value-of select="concat('&lt;digest algo=&quot;', digest/@algo, '&quot;&gt;', normalize-space(digest), '&lt;/digest&gt;')"/>

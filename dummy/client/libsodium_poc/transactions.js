@@ -208,7 +208,17 @@ const UsawaTransactions = (() => {
       const dt = document.createElement("dt");
       dt.textContent = label;
       const dd = document.createElement("dd");
-      dd.textContent = value;
+      
+      if (typeof value === 'string' || typeof value === 'number') {
+        dd.textContent = value;
+      } else if (value && value.nodeType) {
+        // Handle DOM elements
+        dd.appendChild(value);
+      } else {
+        // Fallback for other types
+        dd.textContent = String(value);
+      }
+      
       dl.appendChild(dt);
       dl.appendChild(dd);
     };
@@ -228,7 +238,17 @@ const UsawaTransactions = (() => {
         const parts = [att.filename || att.uuid];
         if (att.mime) parts.push(att.mime);
         if (att.digest) parts.push(att.digest.slice(0, 16) + "\u2026");
-        add("Attachment", parts.join("  "));
+        
+        const attachmentInfo = parts.join("  ");
+        const downloadBtn = UsawaAttachments.createDownloadButton(att);
+        
+        // Create a wrapper for the attachment info and button
+        const wrapper = document.createElement('span');
+        wrapper.textContent = attachmentInfo;
+        wrapper.appendChild(document.createTextNode('  '));
+        wrapper.appendChild(downloadBtn);
+        
+        add("Attachment", wrapper);
       }
     }
 
