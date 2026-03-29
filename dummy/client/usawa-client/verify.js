@@ -1,0 +1,428 @@
+const UsawaVerifier = (() => {
+  const NS = "http://usawa.defalsify.org/";
+
+  // Configurable URL prefix for all XML fetches.
+  let _baseUrl = "";
+
+  function setBaseUrl(url) {
+    _baseUrl = url.replace(/\/$/, "");
+    // Bust XSLT cache when source changes.
+    _xslt = null;
+  }
+
+  function getBaseUrl() {
+    return _baseUrl;
+  }
+
+  let _xslt = null;
+
+  // Fetch canonical.xslt once, cache for reuse. Always load from local directory.
+  async function loadXslt() {
+    if (_xslt) return _xslt;
+
+    const url = "canonical.xslt";
+    const resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) throw new Error("Failed to load canonical.xslt");
+    const doc = new DOMParser().parseFromString(
+      await resp.text(),
+      "application/xml",
+    );
+    _xslt = new XSLTProcessor();
+    _xslt.importStylesheet(doc);
+    return _xslt;
+  }
+
+  // XSLT-transform an XML doc into a deterministic string for signing/hashing.
+  async function toCanonical(xmlDoc) {
+    const xslt = await loadXslt();
+    const out = xslt.transformToDocument(xmlDoc);
+    const el = out && out.documentElement;
+    const c = el && el.getAttribute("c");
+    if (!c) throw new Error("XSLT produced no canonical output");
+    return c;
+  }
+
+  // Fetch XML, validate against XSD schema, return parsed DOM + raw text.
+  // When a remote base URL is set, handle hash-based filenames or strip local directory prefix.
+  async function fetchXml(filename) {
+    let name;
+    if (_baseUrl) {
+      // For remote mode: if filename looks like a hash (no path separators), use it directly
+      const isHash =
+        !filename.includes("/") &&
+        !filename.includes("\\") &&
+        filename.length > 0;
+      name = isHash ? filename : filename.replace(/^.*\//, "");
+    } else {
+      name = filename;
+    }
+    const url = (_baseUrl ? _baseUrl + "/" : "") + name;
+    const resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) throw new Error("Failed to fetch " + filename);
+    const text = await resp.text();
+
+    // Schema validation before parsing.
+    if (typeof UsawaSchema !== "undefined") {
+      const v = UsawaSchema.validate(text);
+      if (!v.valid)
+        throw new Error(
+          filename + " schema errors:\n  " + v.errors.join("\n  "),
+        );
+    }
+
+    const doc = new DOMParser().parseFromString(text, "application/xml");
+    if (doc.querySelector("parsererror"))
+      throw new Error("XML parse error in " + filename);
+    return { doc, text };
+  }
+
+  // First matching child element (bare or namespaced).
+  function el(parent, tag) {
+    return (
+      parent.getElementsByTagName(tag)[0] ||
+      parent.getElementsByTagNameNS(NS, tag)[0] ||
+      null
+    );
+  }
+
+  // Text content of first matching child, trimmed.
+  function txt(parent, tag) {
+    const e = el(parent, tag);
+    if (!e) throw new Error("Missing <" + tag + ">");
+    return e.textContent.trim();
+  }
+
+  // All matching child elements as an array.
+  function els(parent, tag) {
+    const a = Array.from(parent.getElementsByTagName(tag));
+    return a.length ? a : Array.from(parent.getElementsByTagNameNS(NS, tag));
+  }
+
+  // Hex string → Uint8Array.
+  function hexToBytes(hex) {
+    if (hex.length % 2 !== 0) throw new Error("Odd-length hex string");
+    const bytes = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < hex.length; i += 2) {
+      const b = parseInt(hex.slice(i, i + 2), 16);
+      if (isNaN(b)) throw new Error("Invalid hex at position " + i);
+      bytes[i / 2] = b;
+    }
+    return bytes;
+  }
+
+  // SHA-512 hash → lowercase hex.
+  function sha512hex(str) {
+    return sodium.to_hex(sodium.crypto_hash(str));
+  }
+
+  // Extract signature hex and keyid from <sig> child.
+  function getSig(parent) {
+    const s = el(parent, "sig");
+    if (!s) throw new Error("Missing <sig> in <" + parent.tagName + ">");
+    return { hex: s.textContent.trim(), keyid: s.getAttribute("keyid") };
+  }
+
+  // Sanity-check Ed25519 signature (64 bytes) and public key (32 bytes).
+  function assertSigParams(sigBytes, pubkeyBytes, ctx) {
+    if (sigBytes.length !== 64)
+      throw new Error(
+        "Bad signature length (" + sigBytes.length + ") — " + ctx,
+      );
+    if (pubkeyBytes.length !== 32)
+      throw new Error(
+        "Bad public key length (" + pubkeyBytes.length + ") — " + ctx,
+      );
+  }
+
+  // Verify ledger sig: Ed25519 over raw canonical bytes.
+  function verifyLedgerSig(canonical, sigHex, keyidHex, ctx) {
+    const sig = hexToBytes(sigHex);
+    const msg = new TextEncoder().encode(canonical);
+    const pub = hexToBytes(keyidHex);
+    assertSigParams(sig, pub, ctx);
+
+    if (sodium.crypto_sign_verify_detached(sig, msg, pub) !== true)
+      throw new Error("Signature invalid — " + ctx);
+  }
+
+  // Verify entry sig: Ed25519 over sha512(canonical).
+  function verifyEntrySig(canonical, sigHex, keyidHex, ctx) {
+    const sig = hexToBytes(sigHex);
+    const hash = sodium.crypto_hash(canonical);
+    const pub = hexToBytes(keyidHex);
+    
+    // Debug: signature verification
+    console.log("    Hash:", sodium.to_hex(hash).substring(0, 16) + "...");
+    console.log("    Key:", keyidHex.substring(0, 16) + "...");
+    
+    assertSigParams(sig, pub, ctx);
+
+    const result = sodium.crypto_sign_verify_detached(sig, hash, pub);
+    console.log("    Result:", result);
+    
+    if (result !== true)
+      throw new Error("Signature invalid — " + ctx);
+  }
+
+  // Wrap bare <entry> into a standalone Document for XSLT.
+  function entryToDoc(entryEl) {
+    const doc = document.implementation.createDocument(NS, "entry", null);
+    const root = doc.documentElement;
+    for (const child of Array.from(entryEl.childNodes))
+      root.appendChild(doc.importNode(child, true));
+    return doc;
+  }
+
+  // Verify one entry: check parent digest matches chain, then verify signature.
+  // Returns { digest, serial } — digest feeds into the next entry's parent check.
+  async function verifyEntry(entryEl, expectedParent) {
+    const data = el(entryEl, "data");
+    const serial = txt(data, "serial");
+    const parent = txt(data, "parent");
+
+    // Chain link check
+    if (parent !== expectedParent)
+      throw new Error(
+        "Entry serial=" +
+          serial +
+          " parent mismatch\n" +
+          "  expected: " +
+          expectedParent +
+          "\n" +
+          "  got:      " +
+          parent,
+      );
+
+    // Canonicalise and verify signature
+    const canonical = await toCanonical(entryToDoc(entryEl));
+    const { hex: sigHex, keyid } = getSig(entryEl);
+    
+    // Debug: entry verification
+    console.log("Entry " + serial + ":");
+    console.log("  Parent match:", parent === expectedParent);
+    console.log("  Canonical:", canonical.substring(0, 100) + "...");
+    
+    verifyEntrySig(canonical, sigHex, keyid, "entry serial=" + serial);
+
+    const digest = sha512hex(canonical);
+    console.log("  Digest:", digest);
+
+    return { digest, serial };
+  }
+
+  // Verify a ledger file: strip entries, canonicalise header, check signature.
+  // Returns { incomingDigest, serial, entries }.
+  async function verifyLedgerDoc(doc, filename) {
+    const root = doc.documentElement;
+    const incoming = el(root, "incoming");
+    const serial = incoming.getAttribute("serial");
+
+    // Remove entries before canonicalising
+    const clone = doc.cloneNode(true);
+    for (const e of els(clone.documentElement, "entry"))
+      clone.documentElement.removeChild(e);
+
+    const canonical = await toCanonical(clone);
+    const { hex: sigHex, keyid } = getSig(incoming);
+    verifyLedgerSig(canonical, sigHex, keyid, filename + " serial=" + serial);
+
+    return {
+      incomingDigest: txt(incoming, "digest"),
+      serial,
+      entries: Array.from(els(root, "entry")),
+    };
+  }
+
+  // Main entry point: verify ledger entries.
+  // Each entry's parent must match the previous digest (chain link).
+  // Throws on first failure. Returns { log, entryXmlBySerial }.
+  async function verifyChain(fullHash = null) {
+    const log = [];
+    const entryXmlBySerial = {};
+
+    // For remote mode, use provided hash instead of FULL_FILE
+    const fullFile = fullHash || FULL_FILE;
+
+    // Verify entries from full ledger export
+    const { doc: fullDoc } = await fetchXml(fullFile);
+    const entries = deduplicateEntries(fullDoc);
+    
+    if (entries.length === 0) {
+      log.push({
+        ok: true,
+        type: "info",
+        file: fullFile,
+        msg: "No entries found in " + fullFile + " to verify",
+      });
+      return { log, entryXmlBySerial };
+    }
+
+    // For the first entry, verify it has zero digest as parent
+    let prevDigest = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+    
+    // Verify first entry
+    const firstEntry = entries[0];
+    const firstResult = await verifyEntry(firstEntry, prevDigest);
+    entryXmlBySerial[firstResult.serial] = new XMLSerializer().serializeToString(firstEntry);
+    log.push({
+      ok: true,
+      type: "entry",
+      file: fullFile,
+      serial: firstResult.serial,
+      digest: firstResult.digest,
+      msg: "Entry serial=" + firstResult.serial + " sig valid · chain intact (genesis)",
+    });
+    
+    // Use first entry's digest for subsequent entries
+    prevDigest = firstResult.digest;
+
+    // Verify remaining entries
+    for (let i = 1; i < entries.length; i++) {
+      const entryEl = entries[i];
+      const e = await verifyEntry(entryEl, prevDigest);
+      entryXmlBySerial[e.serial] = new XMLSerializer().serializeToString(entryEl);
+      log.push({
+        ok: true,
+        type: "entry",
+        file: fullFile,
+        serial: e.serial,
+        digest: e.digest,
+        msg: "Entry serial=" + e.serial + " sig valid · chain intact",
+      });
+      prevDigest = e.digest;
+    }
+
+    return { log, entryXmlBySerial };
+  }
+
+  // Deduplicate entries by serial (full.xml may overlap with state files).
+  function deduplicateEntries(doc) {
+    const all = Array.from(doc.getElementsByTagName("entry")).concat(
+      Array.from(doc.getElementsByTagNameNS(NS, "entry")),
+    );
+    const seen = new Set();
+    return all.filter((e) => {
+      const s = txt(el(e, "data"), "serial");
+      return !seen.has(s) && seen.add(s);
+    });
+  }
+
+  // Verify content-addressed entry chain - main entry point for new approach
+  async function verifyContentAddressedChain(stateIdentifier, progressCallback = null) {
+    const log = [];
+    const entryXmlBySerial = {};
+
+    try {
+      // Load the complete ledger using content-addressed fetching
+      const result = await UsawaContentAddressed.loadContentAddressedLedger(
+        stateIdentifier, 
+        (progress) => {
+          if (progressCallback) {
+            progressCallback(progress);
+          }
+          
+          // Log progress
+          if (progress.type === 'loading_state') {
+            log.push({
+              ok: true,
+              type: "info",
+              msg: `Loading ledger state: ${progress.identifier}`
+            });
+          } else if (progress.type === 'fetching') {
+            log.push({
+              ok: true,
+              type: "info", 
+              msg: `Fetching entry ${progress.count}: ${progress.digest.substring(0, 16)}...`
+            });
+          }
+        }
+      );
+
+      const { entries, entryDigests, tipDigest } = result;
+
+      log.push({
+        ok: true,
+        type: "info",
+        msg: `Loaded ${entries.length} entries from content-addressed store`
+      });
+
+      if (entries.length === 0) {
+        log.push({
+          ok: true,
+          type: "info",
+          msg: "No entries found to verify (genesis state)"
+        });
+        return { log, entryXmlBySerial };
+      }
+
+      // Verify the entry chain
+      let prevDigest = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+      
+      for (let i = 0; i < entries.length; i++) {
+        const entryEl = entries[i];
+        const expectedDigest = entryDigests[i];
+        
+        // Verify this entry
+        const verifyResult = await verifyEntry(entryEl, prevDigest);
+        
+        // Verify the computed digest matches what we fetched by
+        if (verifyResult.digest !== expectedDigest) {
+          throw new Error(
+            `Digest mismatch for entry ${verifyResult.serial}: ` +
+            `computed ${verifyResult.digest.substring(0, 16)}... vs ` +
+            `expected ${expectedDigest.substring(0, 16)}...`
+          );
+        }
+        
+        // Store serialized entry
+        entryXmlBySerial[verifyResult.serial] = new XMLSerializer().serializeToString(entryEl);
+        
+        log.push({
+          ok: true,
+          type: "entry",
+          serial: verifyResult.serial,
+          digest: verifyResult.digest,
+          msg: i === 0 ? 
+            `Entry serial=${verifyResult.serial} sig valid · chain intact (genesis)` :
+            `Entry serial=${verifyResult.serial} sig valid · chain intact`
+        });
+        
+        prevDigest = verifyResult.digest;
+      }
+
+      // Final verification: ensure chain tip matches ledger state  
+      if (entries.length > 0 && prevDigest !== tipDigest) {
+        log.push({
+          ok: false,
+          type: "error",
+          msg: `Chain tip mismatch: computed ${prevDigest.substring(0, 16)}... vs state ${tipDigest.substring(0, 16)}...`
+        });
+        throw new Error("Chain verification failed: tip mismatch");
+      }
+
+      log.push({
+        ok: true,
+        type: "success",
+        msg: `Content-addressed chain verification complete: ${entries.length} entries verified`
+      });
+
+      return { log, entryXmlBySerial, result };
+
+    } catch (error) {
+      log.push({
+        ok: false,
+        type: "error", 
+        msg: `Content-addressed verification failed: ${error.message}`
+      });
+      throw error;
+    }
+  }
+
+  return { 
+    verifyChain, 
+    verifyContentAddressedChain,
+    setBaseUrl, 
+    getBaseUrl, 
+    fetchXml 
+  };
+})();

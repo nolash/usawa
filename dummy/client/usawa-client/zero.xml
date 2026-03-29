@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ledger xmlns="http://usawa.defalsify.org/" version="1">
+  <topic>66a739edb189684585bde211f9c29f3a47616584cbe82175f88cb4a6329f9748aea04553db62e5b1bfbd7d121356e91fe2c6142a3d2ec9664099d0be203b87e4</topic>
+  <generated>2026-02-14T09:09:16Z</generated>
+  <src></src>
+  <units base="BTC">
+    <unit sym="BTC">
+      <precision>2</precision>
+      <exchange>1000000000</exchange>
+    </unit>
+  </units>
+  <identity keyid="3b54648d60bb8a5b9e84fa0057f79b3a5996e511682e80176dc948dcbff5a4fc" didtype="usawa"/>
+  <incoming serial="0">
+    <real unit="BTC">
+      <income>0</income>
+      <expense>0</expense>
+      <asset>0</asset>
+      <liability>0</liability>
+    </real>
+    <digest algo="sha512">00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</digest>
+    <sig keyid="3b54648d60bb8a5b9e84fa0057f79b3a5996e511682e80176dc948dcbff5a4fc" type="ed25519">5f05a6c2d7f9b9f9a391ef6d6ea45baf813f1cead8aa647b6168b855d8300ed8e99c952142e08e8ac34ba5680e49ae1eabb98881f62429ec785f2057ff08b809</sig>
+  </incoming>
+</ledger>

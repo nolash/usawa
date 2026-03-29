@@ -1,0 +1,391 @@
+// transactions.js — sort, filter, verify ticks, detail expansion
+
+const UsawaTransactions = (() => {
+  // Sort / filter state (persists across re-renders)
+
+  let sort = { key: "serial", asc: true };
+  let filter = { mode: "none" };
+
+  // Date-only → end of day (23:59:59.999); full ISO kept as-is.
+  function toTimestamp(dateStr) {
+    if (!dateStr) return 0;
+    if (dateStr.includes("T")) return new Date(dateStr).getTime();
+    return new Date(dateStr + "T23:59:59.999").getTime();
+  }
+
+  function sortEntries(entries) {
+    const sorted = entries.slice();
+    const dir = sort.asc ? 1 : -1;
+
+    sorted.sort((a, b) => {
+      if (sort.key === "serial") {
+        return (a.serial - b.serial) * dir;
+      }
+      const ta = toTimestamp(a.date);
+      const tb = toTimestamp(b.date);
+      if (ta !== tb) return (ta - tb) * dir;
+      return (a.serial - b.serial) * dir;
+    });
+    return sorted;
+  }
+
+  function filterEntries(entries) {
+    const f = filter;
+    if (f.mode === "none") return entries;
+
+    if (f.mode === "type") {
+      return entries.filter((e) => {
+        const types = e.debits
+          .map((d) => d.type)
+          .concat(e.credits.map((c) => c.type));
+        return types.includes(f.value);
+      });
+    }
+
+    if (f.mode === "keyword") {
+      const kw = f.value.toLowerCase();
+      return entries.filter((e) => {
+        const hay = [
+          e.description,
+          ...e.debits.map((d) => d.type + "/" + d.account),
+          ...e.credits.map((c) => c.type + "/" + c.account),
+        ]
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(kw);
+      });
+    }
+
+    if (f.mode === "date") {
+      const from = f.from
+        ? new Date(f.from + "T00:00:00").getTime()
+        : -Infinity;
+      const to = f.to ? new Date(f.to + "T23:59:59.999").getTime() : Infinity;
+      return entries.filter((e) => {
+        const t = toTimestamp(e.date);
+        return t >= from && t <= to;
+      });
+    }
+
+    return entries;
+  }
+
+  function verifiedSerials(cache) {
+    if (!cache.verify) return new Set();
+    const set = new Set();
+    for (const s of cache.verify.log) {
+      if (s.type === "entry" && s.ok) set.add(String(s.serial));
+    }
+    return set;
+  }
+
+  function buildToolbar(panel) {
+    const bar = document.createElement("div");
+    bar.className = "tx-bar";
+
+    const sortGroup = document.createElement("span");
+    sortGroup.className = "tx-sort-group";
+    sortGroup.innerHTML = "Sort: ";
+
+    const mkSort = (label, key) => {
+      const btn = document.createElement("button");
+      btn.className = "tx-sort-btn" + (sort.key === key ? " active" : "");
+      btn.textContent =
+        label + (sort.key === key ? (sort.asc ? " \u2191" : " \u2193") : "");
+      btn.onclick = () => {
+        if (sort.key === key) sort.asc = !sort.asc;
+        else {
+          sort.key = key;
+          sort.asc = true;
+        }
+        UsawaApp.renderTab("transactions");
+      };
+      return btn;
+    };
+    sortGroup.appendChild(mkSort("Serial", "serial"));
+    sortGroup.appendChild(mkSort("Date", "date"));
+    bar.appendChild(sortGroup);
+
+    const filterGroup = document.createElement("span");
+    filterGroup.className = "tx-filter-group";
+    filterGroup.innerHTML = "Filter: ";
+
+    const typeSel = document.createElement("select");
+    typeSel.className = "tx-filter-sel";
+    const typeOpt = (val, label) => {
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = label;
+      return o;
+    };
+    typeSel.appendChild(typeOpt("", "All types"));
+    for (const t of ["income", "expense", "asset", "liability"])
+      typeSel.appendChild(typeOpt(t, t));
+    if (filter.mode === "type") typeSel.value = filter.value;
+    typeSel.onchange = () => {
+      filter = typeSel.value
+        ? { mode: "type", value: typeSel.value }
+        : { mode: "none" };
+      UsawaApp.renderTab("transactions");
+    };
+    filterGroup.appendChild(typeSel);
+
+    const kwInput = document.createElement("input");
+    kwInput.type = "text";
+    kwInput.className = "tx-filter-kw";
+    kwInput.placeholder = "keyword\u2026";
+    if (filter.mode === "keyword") kwInput.value = filter.value;
+    kwInput.onkeydown = (ev) => {
+      if (ev.key !== "Enter") return;
+      const kw = kwInput.value.trim();
+      filter = kw ? { mode: "keyword", value: kw } : { mode: "none" };
+      UsawaApp.renderTab("transactions");
+    };
+    filterGroup.appendChild(kwInput);
+
+    const dateFrom = document.createElement("input");
+    dateFrom.type = "date";
+    dateFrom.className = "tx-filter-date";
+    const dateTo = document.createElement("input");
+    dateTo.type = "date";
+    dateTo.className = "tx-filter-date";
+    if (filter.mode === "date") {
+      dateFrom.value = filter.from || "";
+      dateTo.value = filter.to || "";
+    }
+    const applyDate = () => {
+      if (dateFrom.value || dateTo.value) {
+        filter = { mode: "date", from: dateFrom.value, to: dateTo.value };
+      } else {
+        filter = { mode: "none" };
+      }
+      UsawaApp.renderTab("transactions");
+    };
+    dateFrom.onchange = applyDate;
+    dateTo.onchange = applyDate;
+
+    const dateSep = document.createElement("span");
+    dateSep.textContent = " \u2013 ";
+    dateSep.className = "tx-date-sep";
+    filterGroup.appendChild(dateFrom);
+    filterGroup.appendChild(dateSep);
+    filterGroup.appendChild(dateTo);
+
+    if (filter.mode !== "none") {
+      const clr = document.createElement("button");
+      clr.className = "tx-filter-clear";
+      clr.textContent = "\u2715";
+      clr.title = "Clear filter";
+      clr.onclick = () => {
+        filter = { mode: "none" };
+        UsawaApp.renderTab("transactions");
+      };
+      filterGroup.appendChild(clr);
+    }
+
+    bar.appendChild(filterGroup);
+    panel.appendChild(bar);
+  }
+
+  function toggleDetail(tr, entry, fmt, cache) {
+    const existing = tr.nextElementSibling;
+    if (existing && existing.classList.contains("tx-detail-row")) {
+      existing.remove();
+      tr.classList.remove("tx-expanded");
+      return;
+    }
+
+    tr.classList.add("tx-expanded");
+    const detail = document.createElement("tr");
+    detail.className = "tx-detail-row";
+    const td = document.createElement("td");
+    td.colSpan = 7;
+
+    const dl = document.createElement("dl");
+    dl.className = "tx-detail";
+
+    const add = (label, value) => {
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      
+      if (typeof value === 'string' || typeof value === 'number') {
+        dd.textContent = value;
+      } else if (value && value.nodeType) {
+        // Handle DOM elements
+        dd.appendChild(value);
+      } else {
+        // Fallback for other types
+        dd.textContent = String(value);
+      }
+      
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    };
+
+    add("Serial", entry.serial);
+    add("Reference", entry.ref);
+    add("Date", entry.date);
+    add("Description", entry.description);
+
+    for (const d of entry.debits)
+      add("Debit", d.type + "/" + d.account + "  " + fmt(d.amount));
+    for (const c of entry.credits)
+      add("Credit", c.type + "/" + c.account + "  " + fmt(c.amount));
+
+    if (entry.attachments && entry.attachments.length) {
+      for (const att of entry.attachments) {
+        const parts = [att.filename || att.uuid];
+        if (att.mime) parts.push(att.mime);
+        if (att.digest) parts.push(att.digest.slice(0, 16) + "\u2026");
+        
+        const attachmentInfo = parts.join("  ");
+        const downloadBtn = UsawaAttachments.createDownloadButton(att);
+        
+        // Create a wrapper for the attachment info and button
+        const wrapper = document.createElement('span');
+        wrapper.textContent = attachmentInfo;
+        wrapper.appendChild(document.createTextNode('  '));
+        wrapper.appendChild(downloadBtn);
+        
+        add("Attachment", wrapper);
+      }
+    }
+
+    const verified = verifiedSerials(cache);
+    if (verified.has(String(entry.serial))) {
+      add("Authenticity", "\u2713 Confirmed authentic");
+    } else if (cache.verify) {
+      add("Authenticity", "\u2717 Could not confirm");
+    } else {
+      add("Authenticity", "\u2026 Checking");
+    }
+
+    td.appendChild(dl);
+    detail.appendChild(td);
+    tr.after(detail);
+  }
+
+  function render() {
+    const cache = UsawaApp.cache;
+    const panel = UsawaApp.panel;
+    const { agg, jrn } = cache;
+    const sym = jrn.unit;
+    const u = agg.units[sym];
+    const fmt = (v) => UsawaApp.fmtAmount(v || 0, u ? u.precision : 0);
+    const verified = verifiedSerials(cache);
+
+    buildToolbar(panel);
+
+    const filtered = filterEntries(jrn.entries);
+    const entries = sortEntries(filtered);
+
+    const h = document.createElement("h3");
+    h.className = "agg-unit";
+    h.textContent =
+      sym +
+      " \u2014 " +
+      entries.length +
+      " of " +
+      jrn.entries.length +
+      " entries";
+    panel.appendChild(h);
+
+    const wrap = document.createElement("div");
+    wrap.className = "tx-scroll";
+
+    const tbl = document.createElement("table");
+    tbl.className = "agg-table journal-table";
+
+    const thead = document.createElement("tr");
+    for (const hText of [
+      "",
+      "#",
+      "Date",
+      "Description",
+      "Debit",
+      "Credit",
+      "",
+    ]) {
+      const th = document.createElement("th");
+      th.textContent = hText;
+      thead.appendChild(th);
+    }
+    tbl.appendChild(thead);
+
+    for (const e of entries) {
+      const tr = document.createElement("tr");
+      tr.className = "tx-row";
+
+      const tdV = document.createElement("td");
+      tdV.className = "tx-verify";
+      if (verified.has(String(e.serial))) {
+        tdV.textContent = "\u2713";
+        tdV.classList.add("tx-verified");
+        tdV.title = "Authentic \u00b7 not tampered with";
+      } else if (cache.verify) {
+        tdV.textContent = "\u2717";
+        tdV.classList.add("tx-unverified");
+        tdV.title = "Could not confirm authenticity";
+      } else {
+        tdV.textContent = "\u2026";
+        tdV.title = "Checking\u2026";
+      }
+      tr.appendChild(tdV);
+
+      const tdS = document.createElement("td");
+      tdS.textContent = e.serial;
+      tr.appendChild(tdS);
+
+      const tdD = document.createElement("td");
+      tdD.textContent = e.date;
+      tr.appendChild(tdD);
+
+      const tdDesc = document.createElement("td");
+      tdDesc.textContent = e.description;
+      tr.appendChild(tdDesc);
+
+      const tdDr = document.createElement("td");
+      tdDr.textContent = e.debits
+        .map((d) => d.type + "/" + d.account + " " + fmt(d.amount))
+        .join(", ");
+      tr.appendChild(tdDr);
+
+      const tdCr = document.createElement("td");
+      tdCr.textContent = e.credits
+        .map((c) => c.type + "/" + c.account + " " + fmt(c.amount))
+        .join(", ");
+      tr.appendChild(tdCr);
+
+      const tdDl = document.createElement("td");
+      const xml = cache.xmlBySerial && cache.xmlBySerial[e.serial];
+      if (xml) {
+        const a = document.createElement("a");
+        a.className = "dl-btn";
+        a.textContent = "\u2b07";
+        a.title = "Download entry " + e.serial + " XML";
+        a.download = "entry_" + e.serial + ".xml";
+        a.href = URL.createObjectURL(
+          new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + xml], {
+            type: "application/xml",
+          }),
+        );
+        tdDl.appendChild(a);
+      }
+      tr.appendChild(tdDl);
+
+      tr.style.cursor = "pointer";
+      tr.onclick = (ev) => {
+        if (ev.target.closest(".dl-btn")) return;
+        toggleDetail(tr, e, fmt, cache);
+      };
+
+      tbl.appendChild(tr);
+    }
+
+    wrap.appendChild(tbl);
+    panel.appendChild(wrap);
+  }
+
+  return { render };
+})();
