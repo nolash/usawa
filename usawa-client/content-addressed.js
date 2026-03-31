@@ -295,103 +295,24 @@ const UsawaContentAddressed = (() => {
     };
   }
 
-  async function discoverTipByDirectoryScan(progressCallback = null) {
-    if (progressCallback) {
-      progressCallback({
-        type: "discovering_tip",
-        message: "Scanning content-addressed directory for highest serial",
-      });
+  function getConfiguredTip(progressCallback = null) {
+    if (typeof LEDGER_HASH === "undefined") {
+      throw new Error("LEDGER_HASH not configured");
     }
-
-
-    let highestSerial = 0;
-    let tipDigest = ZERO_DIGEST;
-    let scannedCount = 0;
-
-    const files = await getContentStoreFiles();
-
-    for (const filename of files) {
-      if (filename.includes(".xml") || filename.length !== 128) {
-        continue;
-      }
-
-      try {
-
-        const entryEl = await fetchEntryByDigest(filename);
-        const serial = getEntrySerial(entryEl);
-
-        scannedCount++;
-
-        if (serial > highestSerial) {
-          highestSerial = serial;
-          tipDigest = filename;
-        }
-
-        if (progressCallback) {
-          progressCallback({
-            type: "scanning_entry",
-            filename: filename.substring(0, 16) + "...",
-            serial,
-            currentHighest: highestSerial,
-            scanned: scannedCount,
-          });
-        }
-      } catch (error) {
-        continue;
-      }
-    }
-
 
     if (progressCallback) {
       progressCallback({
-        type: "tip_discovered",
-        tipDigest,
-        highestSerial,
-        entriesScanned: scannedCount,
+        type: "using_configured_tip",
+        tipDigest: LEDGER_HASH,
       });
-    }
-
-    if (tipDigest === ZERO_DIGEST) {
-      throw new Error("No entries found in content-addressed directory");
     }
 
     return {
-      tipDigest,
-      highestSerial,
-      entriesScanned: scannedCount,
+      tipDigest: LEDGER_HASH,
+      configured: true,
     };
   }
 
-  async function getContentStoreFiles() {
-    try {
-      const response = await fetch(RESOLVER_PATH, { cache: "no-store" });
-      if (!response.ok) {
-        throw new Error(`Failed to list directory: HTTP ${response.status}`);
-      }
-
-      const html = await response.text();
-
-      const filenames = [];
-      const linkRegex = /<a href="([^"]+)">([^<]+)<\/a>/g;
-      let match;
-
-      while ((match = linkRegex.exec(html)) !== null) {
-        const filename = match[1];
-        if (
-          filename !== "../" &&
-          filename !== "./" &&
-          !filename.endsWith("/")
-        ) {
-          filenames.push(filename);
-        }
-      }
-
-      return filenames;
-    } catch (error) {
-      console.error("Failed to get content store file list:", error);
-      throw new Error(`Cannot scan content store directory: ${error.message}`);
-    }
-  }
 
   function isLedgerState(xmlDoc, text = null) {
     const root = xmlDoc.documentElement;
@@ -448,41 +369,81 @@ const UsawaContentAddressed = (() => {
     progressCallback = null,
   ) {
     try {
-      const tipInfo = await discoverTipByDirectoryScan(progressCallback);
-      const { tipDigest, highestSerial } = tipInfo;
-
-
-      let entries = [];
-      let entryDigests = [];
-
-      if (tipDigest !== ZERO_DIGEST) {
-        const chainResult = await fetchEntryChain(tipDigest, progressCallback);
-        entries = chainResult.entries;
-        entryDigests = chainResult.entryDigests;
-      }
-
-      const stateDoc = createMinimalLedgerState(tipDigest, highestSerial);
-
-      const completeLedger = constructCompleteLedger(stateDoc, entries);
+      const tipInfo = getConfiguredTip(progressCallback);
+      const { tipDigest } = tipInfo;
 
       if (progressCallback) {
         progressCallback({
-          type: "complete",
-          entryCount: entries.length,
+          type: "loading_configured_ledger",
           tipDigest: tipDigest,
-          highestSerial: highestSerial,
         });
       }
 
-      return {
-        doc: completeLedger,
-        text: new XMLSerializer().serializeToString(completeLedger),
-        stateDoc,
-        entries,
-        entryDigests,
-        tipDigest,
-        discoveredTip: tipInfo,
-      };
+      const url = buildEntryUrl(tipDigest);
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch configured ledger: HTTP ${response.status}`);
+      }
+
+      const text = await response.text();
+      const doc = new DOMParser().parseFromString(text, "application/xml");
+      if (doc.querySelector("parsererror")) {
+        throw new Error("XML parse error in configured ledger");
+      }
+
+      const root = doc.documentElement;
+      if (root.tagName === "ledger" || root.localName === "ledger") {
+        if (progressCallback) {
+          progressCallback({
+            type: "complete",
+            entryCount: doc.getElementsByTagName("entry").length,
+            tipDigest: tipDigest,
+          });
+        }
+
+        return {
+          doc: doc,
+          text: text,
+          tipDigest,
+          configuredTip: tipInfo,
+          isCompleteLedger: true,
+        };
+      } else {
+        let entries = [];
+        let entryDigests = [];
+
+        if (tipDigest !== ZERO_DIGEST) {
+          const chainResult = await fetchEntryChain(tipDigest, progressCallback);
+          entries = chainResult.entries;
+          entryDigests = chainResult.entryDigests;
+        }
+
+        const highestSerial = entries.length > 0 ? 
+          Math.max(...entries.map(entry => getEntrySerial(entry))) : 0;
+
+        const stateDoc = createMinimalLedgerState(tipDigest, highestSerial);
+        const completeLedger = constructCompleteLedger(stateDoc, entries);
+
+        if (progressCallback) {
+          progressCallback({
+            type: "complete",
+            entryCount: entries.length,
+            tipDigest: tipDigest,
+            highestSerial: highestSerial,
+          });
+        }
+
+        return {
+          doc: completeLedger,
+          text: new XMLSerializer().serializeToString(completeLedger),
+          stateDoc,
+          entries,
+          entryDigests,
+          tipDigest,
+          configuredTip: tipInfo,
+          isCompleteLedger: false,
+        };
+      }
     } catch (error) {
       console.error("Failed to load content-addressed ledger:", error);
       throw error;
@@ -664,7 +625,7 @@ const UsawaContentAddressed = (() => {
     loadContentAddressedLedger,
     loadFromLedgerState,
     loadFromTipDiscovery,
-    discoverTipByDirectoryScan,
+    getConfiguredTip,
     discoverLedgerTip,
     getCurrentChainTip,
     getParentDigest,

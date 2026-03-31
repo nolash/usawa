@@ -1,8 +1,4 @@
-// attachments.js — attachment download and content retrieval
-
 const UsawaAttachments = (() => {
-  
-  // Create download button for attachment
   function createDownloadButton(attachment) {
     if (!attachment.digest) {
       const span = document.createElement('span');
@@ -18,7 +14,6 @@ const UsawaAttachments = (() => {
     return btn;
   }
   
-  // Download attachment with proper filename
   async function downloadAttachment(attachment) {
     const { digest, filename, mime, uuid } = attachment;
     
@@ -39,11 +34,9 @@ const UsawaAttachments = (() => {
     }
   }
   
-  // Fetch attachment content from resolver path only
   async function fetchAttachmentContent(attachment) {
     const { digest, digestAlgo = 'sha512' } = attachment;
     
-    // Only try RESOLVER_PATH (same as entries)
     if (typeof RESOLVER_PATH !== 'undefined') {
       const content = await tryFetchAndVerify(RESOLVER_PATH + digest, digest, digestAlgo);
       if (content) return content;
@@ -52,7 +45,6 @@ const UsawaAttachments = (() => {
     throw new Error(`Could not fetch attachment ${digest.substring(0, 16)}... from resolver path`);
   }
   
-  // Try fetch URL and verify digest
   async function tryFetchAndVerify(url, expectedDigest, algo) {
     try {
       const response = await fetch(url, { cache: 'no-store' });
@@ -73,25 +65,20 @@ const UsawaAttachments = (() => {
     }
   }
   
-  // Get resolvers from config and ledger header (shared with content-addressed)
   function getResolvers() {
-    // Use the shared resolver function from content-addressed module if available
     if (typeof UsawaContentAddressed !== 'undefined' && UsawaContentAddressed.getAllResolvers) {
       return UsawaContentAddressed.getAllResolvers();
     }
     
-    // Fallback to local implementation
     const resolvers = [];
     
-    // Add configured resolver path
     if (typeof RESOLVER_PATH !== 'undefined') {
       resolvers.push({
-        algo: 'sha256', // All content uses sha256
+        algo: 'sha256',
         url: RESOLVER_PATH.endsWith('/') ? RESOLVER_PATH : RESOLVER_PATH + '/'
       });
     }
     
-    // Add resolvers from ledger header
     const cache = UsawaApp.cache;
     if (cache && cache.doc) {
       const resolverEls = cache.doc.getElementsByTagName('resolver');
@@ -112,7 +99,6 @@ const UsawaAttachments = (() => {
     return resolvers;
   }
   
-  // Compute digest for verification
   async function computeDigest(content, algo = 'sha256') {
     const hashAlgo = algo.toUpperCase().replace('SHA', 'SHA-');
     const hashBuffer = await crypto.subtle.digest(hashAlgo, content);

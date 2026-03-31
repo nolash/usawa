@@ -1,7 +1,4 @@
-// app.js — application shell, state, data loading, tab dispatch
-
 const UsawaApp = (() => {
-  // State
 
   let sodiumReady = false;
 
@@ -16,13 +13,9 @@ const UsawaApp = (() => {
 
   let activeTab = "transactions";
 
-  // DOM refs
-
   const panel = document.getElementById("panel");
   const status = document.getElementById("status");
   const badge = document.getElementById("trustBadge");
-
-  // UI helpers
 
   function statusMsg(cls, msg) {
     const s = document.createElement("span");
@@ -62,7 +55,6 @@ const UsawaApp = (() => {
     tbl.appendChild(tr);
   }
 
-  // Sodium bootstrap
 
   function waitForSodium(cb, maxTries) {
     maxTries = maxTries || 50;
@@ -102,14 +94,12 @@ const UsawaApp = (() => {
     return b + "/" + name;
   }
 
-  // Data loading
 
   function invalidateCache() {
     cache.doc = cache.text = cache.agg = cache.jrn = null;
     cache.verify = cache.xmlBySerial = cache.contentAddressedResult = null;
   }
 
-  // New content-addressed data loading
   async function loadContentAddressedData(stateIdentifier = null) {
     if (!sodiumReady) return;
 
@@ -120,14 +110,11 @@ const UsawaApp = (() => {
     badge.title = "Loading and verifying\u2026";
 
     try {
-      // Auto-discover latest state or use explicit identifier
       const result = await UsawaContentAddressed.loadContentAddressedLedger(stateIdentifier, (progress) => {
-        if (progress.type === 'discovering_state') {
-          info(`Discovering latest ledger state from add.py output...`);
-        } else if (progress.type === 'state_discovered') {
-          info(`Found latest state: ${progress.file} at ${progress.resolver}`);
-        } else if (progress.type === 'loading_state') {
-          info(`Loading ledger state: ${progress.identifier}`);
+        if (progress.type === 'using_configured_tip') {
+          info(`Using configured ledger: ${progress.tipDigest.substring(0, 16)}...`);
+        } else if (progress.type === 'loading_configured_ledger') {
+          info(`Loading configured ledger file: ${progress.tipDigest.substring(0, 16)}...`);
         } else if (progress.type === 'fetching') {
           info(`Fetching entry ${progress.count}: ${progress.digest.substring(0, 16)}...`);
         } else if (progress.type === 'complete') {
@@ -147,9 +134,8 @@ const UsawaApp = (() => {
       buildXmlBySerial(doc);
       renderTab(activeTab);
       
-      // Verify in background using content-addressed approach
-      if (result.stateIdentifier) {
-        verifyContentAddressedInBackground(result.stateIdentifier);
+      if (result.tipDigest) {
+        verifyContentAddressedInBackground(result.tipDigest);
       }
       
     } catch (e) {
@@ -206,7 +192,6 @@ const UsawaApp = (() => {
     }
   }
 
-  // Serialise each <entry> keyed by serial for downloads.
   function buildXmlBySerial(doc) {
     const NS = "http://usawa.defalsify.org/";
     const all = Array.from(doc.getElementsByTagName("entry")).concat(
@@ -228,7 +213,6 @@ const UsawaApp = (() => {
     cache.xmlBySerial = map;
   }
 
-  // Background verification; updates trust badge when done.
   async function verifyInBackground(fullHash = null) {
     try {
       cache.verify = await UsawaVerifier.verifyChain(fullHash);
@@ -244,11 +228,9 @@ const UsawaApp = (() => {
     }
   }
 
-  // Content-addressed background verification
   async function verifyContentAddressedInBackground(stateIdentifier) {
     try {
       cache.verify = await UsawaVerifier.verifyContentAddressedChain(stateIdentifier, (progress) => {
-        // Progress updates are already handled in the loading phase
       });
       badge.className = "badge-ok";
       badge.textContent = "\u2713";
@@ -262,7 +244,6 @@ const UsawaApp = (() => {
     }
   }
 
-  // Tab switching
 
   document.getElementById("tabBar").addEventListener("click", (ev) => {
     const btn = ev.target.closest(".tab");
@@ -278,7 +259,6 @@ const UsawaApp = (() => {
     renderTab(tab);
   });
 
-  // Tab dispatch
 
   function renderTab(tab) {
     panel.innerHTML = "";

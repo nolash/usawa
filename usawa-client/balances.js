@@ -1,7 +1,4 @@
-// balances.js — balance sheet & income/expense tree views
-
 const UsawaBalances = (() => {
-  // { type: { name: totalAmount } }
   function buildAccountTree(accounts) {
     const tree = {};
     for (const a of accounts) {
