@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>usawa ledger</title>
+    <script src="https://cdn.jsdelivr.net/gh/jedisct1/libsodium.js@0.7.9/dist/browsers/sodium.js"></script>
+    <script src="config.js"></script>
+    <script src="content-addressed.js?v=1"></script>
+    <script src="verify.js?v=11"></script>
+    <script src="aggregate.js?v=4"></script>
+    <script src="schema.js?v=1"></script>
+    <link rel="stylesheet" href="style.css?v=3" />
+  </head>
+  <body>
+    <!-- ── Header ── -->
+    <header id="topBar">
+      <h2>usawa</h2>
+      <div id="trustBadge" class="badge-loading" title="Verifying…">⏳</div>
+    </header>
+
+    <!-- ── Tab bar ── -->
+    <nav id="tabBar">
+      <button class="tab active" data-tab="transactions">Transactions</button>
+      <button class="tab" data-tab="balances">Balance Sheet</button>
+      <button class="tab" data-tab="income">Income &amp; Expense</button>
+    </nav>
+
+    <!-- ── Tab panels (only one visible at a time) ── -->
+    <section id="panel" class="panel"></section>
+
+    <!-- ── Status line ── -->
+    <div id="status"></div>
+
+    <!-- ── Application modules ──
+         Order: view modules first (they define globals),
+         then app.js (references them inside renderTab,
+         which only runs after all scripts have loaded).
+    -->
+    <script src="attachments.js?v=1"></script>
+    <script src="balances.js?v=1"></script>
+    <script src="transactions.js?v=1"></script>
+    <script src="app.js?v=1"></script>
+  </body>
+</html>
