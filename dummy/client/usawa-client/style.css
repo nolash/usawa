@@ -6,6 +6,30 @@ body {
   background: #111;
   color: #eee;
 }
+
+/* Transaction entry formatting */
+.tx-entries {
+  margin: 0;
+}
+
+.tx-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0.2rem 0;
+}
+
+.tx-account {
+  flex: 1;
+  font-family: monospace;
+}
+
+.tx-amount {
+  font-family: monospace;
+  font-weight: bold;
+  text-align: right;
+  margin-left: 1rem;
+}
 h2 {
   color: #7cf;
   margin: 0;

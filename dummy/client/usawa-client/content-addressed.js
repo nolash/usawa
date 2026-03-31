@@ -10,7 +10,6 @@ const UsawaContentAddressed = (() => {
       return entryCache.get(digest);
     }
 
-    console.log(`Fetching entry: ${digest.substring(0, 16)}...`);
 
     const sources = [];
     const resolvers = getAllResolvers();
@@ -25,15 +24,13 @@ const UsawaContentAddressed = (() => {
     sources.push({
       url: buildEntryUrl(digest),
       type: "direct",
-      description: `Direct ${MODE} access`,
+      description: "Direct access",
     });
     for (const source of sources) {
       try {
-        console.log(`  Trying ${source.description}: ${source.url}`);
 
         const response = await fetch(source.url, { cache: "no-store" });
         if (!response.ok) {
-          console.log(`  ✗ ${source.description}: HTTP ${response.status}`);
           continue;
         }
 
@@ -41,25 +38,19 @@ const UsawaContentAddressed = (() => {
 
         const doc = new DOMParser().parseFromString(text, "application/xml");
         if (doc.querySelector("parsererror")) {
-          console.log(`  ✗ ${source.description}: XML parse error`);
           continue;
         }
 
         const entryEl = doc.documentElement;
 
         if (entryEl.tagName !== "entry" && entryEl.localName !== "entry") {
-          console.log(
-            `  ✗ ${source.description}: Not an entry element (got ${entryEl.tagName})`,
-          );
           continue;
         }
 
         entryCache.set(digest, entryEl);
 
-        console.log(`  ✓ Entry fetched from ${source.description}`);
         return entryEl;
       } catch (error) {
-        console.log(`  ✗ ${source.description}: ${error.message}`);
         continue;
       }
     }
@@ -75,7 +66,6 @@ const UsawaContentAddressed = (() => {
     }
 
     const url = buildStateUrl(identifier);
-    console.log(`Fetching ledger state: ${identifier}`);
 
     try {
       const response = await fetch(url, { cache: "no-store" });
@@ -213,9 +203,6 @@ const UsawaContentAddressed = (() => {
     let currentDigest = tipDigest;
     let fetchCount = 0;
 
-    console.log(
-      `Starting chain fetch from tip: ${tipDigest.substring(0, 16)}...`,
-    );
 
     while (currentDigest !== ZERO_DIGEST) {
       if (progressCallback) {
@@ -233,9 +220,6 @@ const UsawaContentAddressed = (() => {
       currentDigest = getParentDigest(entryEl);
       fetchCount++;
 
-      console.log(
-        `Fetched entry ${getEntrySerial(entryEl)}, parent: ${currentDigest.substring(0, 16)}...`,
-      );
 
       if (fetchCount > 10000) {
         throw new Error(
@@ -244,7 +228,6 @@ const UsawaContentAddressed = (() => {
       }
     }
 
-    console.log(`Fetched complete chain: ${entries.length} entries`);
 
     return {
       entries,
@@ -266,7 +249,6 @@ const UsawaContentAddressed = (() => {
     let scanCount = 0;
     const maxScans = 1000; // Safety limit
 
-    console.log("Starting sequential tip discovery...");
 
     for (let serial = 1; serial <= maxScans; serial++) {
       try {
@@ -284,9 +266,6 @@ const UsawaContentAddressed = (() => {
           highestSerial = serial;
           tipDigest = entryDigest;
           scanCount++;
-          console.log(
-            `Found entry ${serial}: ${entryDigest.substring(0, 16)}...`,
-          );
         } else {
           if (highestSerial > 0) {
             break;
@@ -299,9 +278,6 @@ const UsawaContentAddressed = (() => {
       }
     }
 
-    console.log(
-      `Tip discovery complete: found ${scanCount} entries, highest serial: ${highestSerial}`,
-    );
 
     if (progressCallback) {
       progressCallback({
@@ -327,7 +303,6 @@ const UsawaContentAddressed = (() => {
       });
     }
 
-    console.log("Scanning content-addressed directory to find tip...");
 
     let highestSerial = 0;
     let tipDigest = ZERO_DIGEST;
@@ -341,7 +316,6 @@ const UsawaContentAddressed = (() => {
       }
 
       try {
-        console.log(`  Scanning entry: ${filename.substring(0, 16)}...`);
 
         const entryEl = await fetchEntryByDigest(filename);
         const serial = getEntrySerial(entryEl);
@@ -351,9 +325,6 @@ const UsawaContentAddressed = (() => {
         if (serial > highestSerial) {
           highestSerial = serial;
           tipDigest = filename;
-          console.log(
-            `  ✓ New tip found: serial ${serial}, digest ${tipDigest.substring(0, 16)}...`,
-          );
         }
 
         if (progressCallback) {
@@ -366,16 +337,10 @@ const UsawaContentAddressed = (() => {
           });
         }
       } catch (error) {
-        console.log(
-          `  ✗ Failed to scan ${filename.substring(0, 16)}...: ${error.message}`,
-        );
         continue;
       }
     }
 
-    console.log(
-      `Directory scan complete: found tip with serial ${highestSerial}, scanned ${scannedCount} entries`,
-    );
 
     if (progressCallback) {
       progressCallback({
@@ -486,9 +451,6 @@ const UsawaContentAddressed = (() => {
       const tipInfo = await discoverTipByDirectoryScan(progressCallback);
       const { tipDigest, highestSerial } = tipInfo;
 
-      console.log(
-        `Tip discovery complete: serial ${highestSerial}, digest: ${tipDigest.substring(0, 16)}...`,
-      );
 
       let entries = [];
       let entryDigests = [];
@@ -535,9 +497,6 @@ const UsawaContentAddressed = (() => {
     const stateDoc = await fetchLedgerState(stateIdentifier);
     const tipDigest = getCurrentChainTip(stateDoc);
 
-    console.log(
-      `Ledger state loaded, chain tip: ${tipDigest.substring(0, 16)}...`,
-    );
 
     let entries = [];
     let entryDigests = [];
@@ -579,9 +538,6 @@ const UsawaContentAddressed = (() => {
     const tipInfo = await discoverLedgerTip(progressCallback);
     const { tipDigest, highestSerial } = tipInfo;
 
-    console.log(
-      `Tip discovery complete: serial ${highestSerial}, digest: ${tipDigest.substring(0, 16)}...`,
-    );
 
     let entries = [];
     let entryDigests = [];
@@ -625,55 +581,55 @@ const UsawaContentAddressed = (() => {
     const root = doc.documentElement;
     root.setAttribute("version", "1");
 
-    const topic = doc.createElement("topic");
+    const topic = doc.createElementNS("http://usawa.defalsify.org/", "topic");
     topic.textContent = "discovered-ledger-" + Date.now();
     root.appendChild(topic);
 
-    const generated = doc.createElement("generated");
+    const generated = doc.createElementNS("http://usawa.defalsify.org/", "generated");
     generated.textContent = new Date().toISOString();
     root.appendChild(generated);
 
-    const src = doc.createElement("src");
+    const src = doc.createElementNS("http://usawa.defalsify.org/", "src");
     src.textContent = "content-addressed-discovery";
     root.appendChild(src);
 
-    const units = doc.createElement("units");
+    const units = doc.createElementNS("http://usawa.defalsify.org/", "units");
     units.setAttribute("base", "BTC");
-    const unit = doc.createElement("unit");
+    const unit = doc.createElementNS("http://usawa.defalsify.org/", "unit");
     unit.setAttribute("sym", "BTC");
-    const precision = doc.createElement("precision");
+    const precision = doc.createElementNS("http://usawa.defalsify.org/", "precision");
     precision.textContent = "2";
     unit.appendChild(precision);
-    const exchange = doc.createElement("exchange");
+    const exchange = doc.createElementNS("http://usawa.defalsify.org/", "exchange");
     exchange.textContent = "1000000000";
     unit.appendChild(exchange);
     units.appendChild(unit);
     root.appendChild(units);
 
-    const identity = doc.createElement("identity");
+    const identity = doc.createElementNS("http://usawa.defalsify.org/", "identity");
     identity.setAttribute("keyid", "discovered");
     identity.setAttribute("didtype", "usawa");
     root.appendChild(identity);
 
-    const incoming = doc.createElement("incoming");
+    const incoming = doc.createElementNS("http://usawa.defalsify.org/", "incoming");
     incoming.setAttribute("serial", serial.toString());
 
-    const real = doc.createElement("real");
+    const real = doc.createElementNS("http://usawa.defalsify.org/", "real");
     real.setAttribute("unit", "BTC");
-    const asset = doc.createElement("asset");
+    const asset = doc.createElementNS("http://usawa.defalsify.org/", "asset");
     asset.textContent = "0";
     real.appendChild(asset);
-    const liability = doc.createElement("liability");
+    const liability = doc.createElementNS("http://usawa.defalsify.org/", "liability");
     liability.textContent = "0";
     real.appendChild(liability);
     incoming.appendChild(real);
 
-    const digest = doc.createElement("digest");
+    const digest = doc.createElementNS("http://usawa.defalsify.org/", "digest");
     digest.setAttribute("algo", "sha512");
     digest.textContent = tipDigest;
     incoming.appendChild(digest);
 
-    const sig = doc.createElement("sig");
+    const sig = doc.createElementNS("http://usawa.defalsify.org/", "sig");
     sig.setAttribute("keyid", "discovered");
     sig.setAttribute("type", "ed25519");
     sig.textContent = "0".repeat(128);

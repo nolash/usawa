@@ -228,10 +228,30 @@ const UsawaTransactions = (() => {
     add("Date", entry.date);
     add("Description", entry.description);
 
-    for (const d of entry.debits)
-      add("Debit", d.type + "/" + d.account + "  " + fmt(d.amount));
-    for (const c of entry.credits)
-      add("Credit", c.type + "/" + c.account + "  " + fmt(c.amount));
+    // Create structured debit/credit display
+    if (entry.debits && entry.debits.length) {
+      const debitContainer = document.createElement("div");
+      debitContainer.className = "tx-entries";
+      for (const d of entry.debits) {
+        const entryDiv = document.createElement("div");
+        entryDiv.className = "tx-entry";
+        entryDiv.innerHTML = `<span class="tx-account">${d.type}/${d.account}</span><span class="tx-amount">${fmt(d.amount)}</span>`;
+        debitContainer.appendChild(entryDiv);
+      }
+      add("Debits", debitContainer);
+    }
+    
+    if (entry.credits && entry.credits.length) {
+      const creditContainer = document.createElement("div");
+      creditContainer.className = "tx-entries";
+      for (const c of entry.credits) {
+        const entryDiv = document.createElement("div");
+        entryDiv.className = "tx-entry";
+        entryDiv.innerHTML = `<span class="tx-account">${c.type}/${c.account}</span><span class="tx-amount">${fmt(c.amount)}</span>`;
+        creditContainer.appendChild(entryDiv);
+      }
+      add("Credits", creditContainer);
+    }
 
     if (entry.attachments && entry.attachments.length) {
       for (const att of entry.attachments) {

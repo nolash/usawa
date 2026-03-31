@@ -81,11 +81,7 @@ const UsawaApp = (() => {
   window.addEventListener("load", () =>
     waitForSodium(() => {
       sodiumReady = true;
-      // Initialize base URL for remote mode
-      if (MODE === "remote") {
-        UsawaVerifier.setBaseUrl(BASE_URL);
-      }
-      // Use content-addressed loading by default
+      // Use content-addressed loading
       loadContentAddressedData();
     }),
   );

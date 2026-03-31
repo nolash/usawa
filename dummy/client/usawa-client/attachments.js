@@ -39,40 +39,17 @@ const UsawaAttachments = (() => {
     }
   }
   
-  // Fetch attachment content using spec-compliant retrieval
+  // Fetch attachment content from resolver path only
   async function fetchAttachmentContent(attachment) {
-    const { digest, digestAlgo = 'sha256', lookups = [] } = attachment;
-    const resolvers = getResolvers();
+    const { digest, digestAlgo = 'sha512' } = attachment;
     
-    // Step 1: Try lookup elements with matching resolvers
-    for (const lookup of lookups) {
-      const matchingResolvers = resolvers.filter(r => r.algo === lookup.method);
-      
-      for (const resolver of matchingResolvers) {
-        const content = await tryFetchAndVerify(resolver.url + lookup.value, digest, digestAlgo);
-        if (content) return content;
-      }
-    }
-    
-    // Step 2: Try all resolvers with digest
-    for (const resolver of resolvers) {
-      const content = await tryFetchAndVerify(resolver.url + digest, digest, digestAlgo);
+    // Only try RESOLVER_PATH (same as entries)
+    if (typeof RESOLVER_PATH !== 'undefined') {
+      const content = await tryFetchAndVerify(RESOLVER_PATH + digest, digest, digestAlgo);
       if (content) return content;
     }
     
-    // Step 3: Remote fallback - base URL + digest
-    if (MODE === "remote") {
-      const content = await tryFetchAndVerify(BASE_URL + digest, digest, digestAlgo);
-      if (content) return content;
-    }
-    
-    // Step 4: Local fallback - configured path + filename
-    if (MODE === "local" && attachment.filename) {
-      const content = await tryFetchAndVerify(LOCAL_ATTACHMENTS_PATH + attachment.filename, digest, digestAlgo);
-      if (content) return content;
-    }
-    
-    throw new Error('Could not fetch attachment from any source');
+    throw new Error(`Could not fetch attachment ${digest.substring(0, 16)}... from resolver path`);
   }
   
   // Try fetch URL and verify digest

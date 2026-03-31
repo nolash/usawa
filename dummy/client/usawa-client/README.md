@@ -51,13 +51,15 @@ The client will automatically:
 
 ## Configuration
 
+All content (entries and attachments) is served from the same content-addressed storage location via HTTP.
+
 Edit `config.js`:
 
 ```javascript
-const MODE = "local";
-const RESOLVER_PATH = "ledger_exports/ledger_gen_out.xml/";
-const LOCAL_LEDGER_FILE = "ledger_exports/ledger_gen_out.xml/ledger_gen.xml";
+const RESOLVER_PATH = "ledger_exports/ledger_gen_out.xml/";  // Content-addressed storage path for entries AND attachments
 ```
+
+The `RESOLVER_PATH` serves both ledger entries and attachment files using their SHA512 hashes as filenames.
 
 ## How It Works
 
