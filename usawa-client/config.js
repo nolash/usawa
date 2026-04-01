@@ -1,2 +1,4 @@
 const RESOLVER_PATH = "ledger_exports/ledger_gen_out.xml/";
-const LEDGER_HASH = "d628e7524aa9757ce4052f5af98504cdc8c2750134b12e89d24889f5025d2ad1ff68bbf0dae5d198386a81e23ab820f3f3cf2c2a68dea9750939aba5ed4ebdc1";
+
+//  the tip
+const LEDGER_FILE = "current.xml";

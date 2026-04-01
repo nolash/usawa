@@ -57,9 +57,23 @@ Edit `config.js`:
 
 ```javascript
 const RESOLVER_PATH = "ledger_exports/ledger_gen_out.xml/";  // Content-addressed storage path for entries AND attachments
+const LEDGER_FILE = "current.xml";  // Well-known ledger file that defines the tip
 ```
 
 The `RESOLVER_PATH` serves both ledger entries and attachment files using their SHA512 hashes as filenames.
+
+## Tip Resolution
+
+The client resolves the chain tip in this priority order:
+
+1. **Query String Override**: `?tip=<entry-hash>`
+   ```
+   http://localhost:8080/?tip=b276dcf433c93003206b4eaef9e74758021f00466b14a5ee353469531417ceb6d05d882872a7d47143aee82b1f480939d6bda03f9ef76f99dd315cc44bc67ef2
+   ```
+
+2. **Ledger File**: Fetches `current.xml` from `RESOLVER_PATH` and extracts tip from `<incoming><digest>` 
+
+If both fail, an error is thrown.
 
 ## How It Works
 

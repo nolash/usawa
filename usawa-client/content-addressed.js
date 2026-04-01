@@ -295,22 +295,69 @@ const UsawaContentAddressed = (() => {
     };
   }
 
-  function getConfiguredTip(progressCallback = null) {
-    if (typeof LEDGER_HASH === "undefined") {
-      throw new Error("LEDGER_HASH not configured");
+  async function getConfiguredTip(progressCallback = null) {
+    // 1. Check query string for direct tip parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    const queryTip = urlParams.get('tip');
+    if (queryTip) {
+      if (progressCallback) {
+        progressCallback({
+          type: "using_query_tip",
+          tipDigest: queryTip,
+        });
+      }
+      return {
+        tipDigest: queryTip,
+        source: "query_string",
+      };
     }
 
-    if (progressCallback) {
-      progressCallback({
-        type: "using_configured_tip",
-        tipDigest: LEDGER_HASH,
-      });
+    // 2. Try to fetch ledger file and extract tip
+    if (typeof LEDGER_FILE !== "undefined" && LEDGER_FILE) {
+      try {
+        if (progressCallback) {
+          progressCallback({
+            type: "fetching_ledger_file",
+            filename: LEDGER_FILE,
+          });
+        }
+
+        const ledgerUrl = `${RESOLVER_PATH}${LEDGER_FILE}`;
+        const response = await fetch(ledgerUrl, { cache: "no-store" });
+        if (response.ok) {
+          const text = await response.text();
+          const doc = new DOMParser().parseFromString(text, "application/xml");
+          
+          if (!doc.querySelector("parsererror")) {
+            const tipDigest = getCurrentChainTip(doc);
+            
+            if (progressCallback) {
+              progressCallback({
+                type: "using_ledger_file_tip",
+                tipDigest: tipDigest,
+                filename: LEDGER_FILE,
+              });
+            }
+
+            return {
+              tipDigest: tipDigest,
+              source: "ledger_file",
+              filename: LEDGER_FILE,
+            };
+          }
+        }
+      } catch (error) {
+        if (progressCallback) {
+          progressCallback({
+            type: "ledger_file_failed",
+            filename: LEDGER_FILE,
+            error: error.message,
+          });
+        }
+      }
     }
 
-    return {
-      tipDigest: LEDGER_HASH,
-      configured: true,
-    };
+    throw new Error("No tip source available: no query string and ledger file failed");
   }
 
 
@@ -369,7 +416,7 @@ const UsawaContentAddressed = (() => {
     progressCallback = null,
   ) {
     try {
-      const tipInfo = getConfiguredTip(progressCallback);
+      const tipInfo = await getConfiguredTip(progressCallback);
       const { tipDigest } = tipInfo;
 
       if (progressCallback) {
