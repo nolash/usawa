@@ -188,7 +188,7 @@ const UsawaTransactions = (() => {
     panel.appendChild(bar);
   }
 
-  function toggleDetail(tr, entry, fmt, cache) {
+  function toggleDetail(tr, entry, cache) {
     const existing = tr.nextElementSibling;
     if (existing && existing.classList.contains("tx-detail-row")) {
       existing.remove();
@@ -234,9 +234,11 @@ const UsawaTransactions = (() => {
       const debitContainer = document.createElement("div");
       debitContainer.className = "tx-entries";
       for (const d of entry.debits) {
+        const unit = cache.agg.units[d.unit] || cache.agg.units[cache.jrn.unit] || { precision: 2 };
+        const fmtAmount = UsawaApp.fmtAmount(d.amount || 0, unit.precision);
         const entryDiv = document.createElement("div");
         entryDiv.className = "tx-entry";
-        entryDiv.innerHTML = `<span class="tx-account">${d.type}/${d.account}</span><span class="tx-amount">${fmt(d.amount)}</span>`;
+        entryDiv.innerHTML = `<span class="tx-account">${d.type}/${d.account}</span><span class="tx-amount">${fmtAmount}</span>`;
         debitContainer.appendChild(entryDiv);
       }
       add("Debits", debitContainer);
@@ -246,9 +248,11 @@ const UsawaTransactions = (() => {
       const creditContainer = document.createElement("div");
       creditContainer.className = "tx-entries";
       for (const c of entry.credits) {
+        const unit = cache.agg.units[c.unit] || cache.agg.units[cache.jrn.unit] || { precision: 2 };
+        const fmtAmount = UsawaApp.fmtAmount(c.amount || 0, unit.precision);
         const entryDiv = document.createElement("div");
         entryDiv.className = "tx-entry";
-        entryDiv.innerHTML = `<span class="tx-account">${c.type}/${c.account}</span><span class="tx-amount">${fmt(c.amount)}</span>`;
+        entryDiv.innerHTML = `<span class="tx-account">${c.type}/${c.account}</span><span class="tx-amount">${fmtAmount}</span>`;
         creditContainer.appendChild(entryDiv);
       }
       add("Credits", creditContainer);
@@ -291,9 +295,6 @@ const UsawaTransactions = (() => {
     const cache = UsawaApp.cache;
     const panel = UsawaApp.panel;
     const { agg, jrn } = cache;
-    const sym = jrn.unit;
-    const u = agg.units[sym];
-    const fmt = (v) => UsawaApp.fmtAmount(v || 0, u ? u.precision : 0);
     const verified = verifiedSerials(cache);
 
     buildToolbar(panel);
@@ -303,13 +304,7 @@ const UsawaTransactions = (() => {
 
     const h = document.createElement("h3");
     h.className = "agg-unit";
-    h.textContent =
-      sym +
-      " \u2014 " +
-      entries.length +
-      " of " +
-      jrn.entries.length +
-      " entries";
+    h.textContent = "All Units \u2014 " + entries.length + " of " + jrn.entries.length + " entries";
     panel.appendChild(h);
 
     const wrap = document.createElement("div");
@@ -367,15 +362,25 @@ const UsawaTransactions = (() => {
       tr.appendChild(tdDesc);
 
       const tdDr = document.createElement("td");
-      tdDr.textContent = e.debits
-        .map((d) => d.type + "/" + d.account + " " + fmt(d.amount))
-        .join(", ");
+      for (const d of e.debits) {
+        const unit = agg.units[d.unit] || agg.units[jrn.unit] || { precision: 2 };
+        const fmtAmount = UsawaApp.fmtAmount(d.amount || 0, unit.precision);
+        const entryDiv = document.createElement("div");
+        entryDiv.className = "tx-entry";
+        entryDiv.innerHTML = `<span class="tx-account">${d.type}/${d.account}</span><span class="tx-amount">${fmtAmount}</span>`;
+        tdDr.appendChild(entryDiv);
+      }
       tr.appendChild(tdDr);
 
       const tdCr = document.createElement("td");
-      tdCr.textContent = e.credits
-        .map((c) => c.type + "/" + c.account + " " + fmt(c.amount))
-        .join(", ");
+      for (const c of e.credits) {
+        const unit = agg.units[c.unit] || agg.units[jrn.unit] || { precision: 2 };
+        const fmtAmount = UsawaApp.fmtAmount(c.amount || 0, unit.precision);
+        const entryDiv = document.createElement("div");
+        entryDiv.className = "tx-entry";
+        entryDiv.innerHTML = `<span class="tx-account">${c.type}/${c.account}</span><span class="tx-amount">${fmtAmount}</span>`;
+        tdCr.appendChild(entryDiv);
+      }
       tr.appendChild(tdCr);
 
       const tdDl = document.createElement("td");
@@ -398,7 +403,7 @@ const UsawaTransactions = (() => {
       tr.style.cursor = "pointer";
       tr.onclick = (ev) => {
         if (ev.target.closest(".dl-btn")) return;
-        toggleDetail(tr, e, fmt, cache);
+        toggleDetail(tr, e, cache);
       };
 
       tbl.appendChild(tr);
