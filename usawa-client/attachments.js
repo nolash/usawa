@@ -35,11 +35,13 @@ const UsawaAttachments = (() => {
   }
   
   async function fetchAttachmentContent(attachment) {
-    const { digest, digestAlgo = 'sha512' } = attachment;
+    const { digest } = attachment;
     
     if (typeof RESOLVER_PATH !== 'undefined') {
-      const content = await tryFetchAndVerify(RESOLVER_PATH + digest, digest, digestAlgo);
-      if (content) return content;
+      const response = await fetch(RESOLVER_PATH + digest, { cache: 'no-store' });
+      if (response.ok) {
+        return await response.arrayBuffer();
+      }
     }
     
     throw new Error(`Could not fetch attachment ${digest.substring(0, 16)}... from resolver path`);

@@ -322,7 +322,7 @@ const UsawaContentAddressed = (() => {
           });
         }
 
-        const ledgerUrl = `${RESOLVER_PATH}${LEDGER_FILE}`;
+        const ledgerUrl = LEDGER_FILE;
         const response = await fetch(ledgerUrl, { cache: "no-store" });
         if (response.ok) {
           const text = await response.text();

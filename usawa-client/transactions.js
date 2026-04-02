@@ -161,8 +161,9 @@ const UsawaTransactions = (() => {
       }
       UsawaApp.renderTab("transactions");
     };
-    dateFrom.onchange = applyDate;
-    dateTo.onchange = applyDate;
+    
+    dateFrom.onblur = applyDate;
+    dateTo.onblur = applyDate;
 
     const dateSep = document.createElement("span");
     dateSep.textContent = " \u2013 ";
