@@ -236,9 +236,10 @@ const UsawaTransactions = (() => {
       for (const d of entry.debits) {
         const unit = cache.agg.units[d.unit] || cache.agg.units[cache.jrn.unit] || { precision: 2 };
         const fmtAmount = UsawaApp.fmtAmount(d.amount || 0, unit.precision);
+        const unitName = d.unit || cache.jrn.unit;
         const entryDiv = document.createElement("div");
         entryDiv.className = "tx-entry";
-        entryDiv.innerHTML = `<span class="tx-account">${d.type}/${d.account}</span><span class="tx-amount">${fmtAmount}</span>`;
+        entryDiv.innerHTML = `<span class="tx-account">${d.type}/${d.account} (${unitName})</span><span class="tx-amount">${fmtAmount}</span>`;
         debitContainer.appendChild(entryDiv);
       }
       add("Debits", debitContainer);
@@ -250,9 +251,10 @@ const UsawaTransactions = (() => {
       for (const c of entry.credits) {
         const unit = cache.agg.units[c.unit] || cache.agg.units[cache.jrn.unit] || { precision: 2 };
         const fmtAmount = UsawaApp.fmtAmount(c.amount || 0, unit.precision);
+        const unitName = c.unit || cache.jrn.unit;
         const entryDiv = document.createElement("div");
         entryDiv.className = "tx-entry";
-        entryDiv.innerHTML = `<span class="tx-account">${c.type}/${c.account}</span><span class="tx-amount">${fmtAmount}</span>`;
+        entryDiv.innerHTML = `<span class="tx-account">${c.type}/${c.account} (${unitName})</span><span class="tx-amount">${fmtAmount}</span>`;
         creditContainer.appendChild(entryDiv);
       }
       add("Credits", creditContainer);
@@ -304,7 +306,7 @@ const UsawaTransactions = (() => {
 
     const h = document.createElement("h3");
     h.className = "agg-unit";
-    h.textContent = "All Units \u2014 " + entries.length + " of " + jrn.entries.length + " entries";
+    h.textContent = entries.length + " of " + jrn.entries.length + " entries";
     panel.appendChild(h);
 
     const wrap = document.createElement("div");
@@ -365,9 +367,10 @@ const UsawaTransactions = (() => {
       for (const d of e.debits) {
         const unit = agg.units[d.unit] || agg.units[jrn.unit] || { precision: 2 };
         const fmtAmount = UsawaApp.fmtAmount(d.amount || 0, unit.precision);
+        const unitName = d.unit || jrn.unit;
         const entryDiv = document.createElement("div");
         entryDiv.className = "tx-entry";
-        entryDiv.innerHTML = `<span class="tx-account">${d.type}/${d.account}</span><span class="tx-amount">${fmtAmount}</span>`;
+        entryDiv.innerHTML = `<span class="tx-account">${d.type}/${d.account} (${unitName})</span><span class="tx-amount">${fmtAmount}</span>`;
         tdDr.appendChild(entryDiv);
       }
       tr.appendChild(tdDr);
@@ -376,9 +379,10 @@ const UsawaTransactions = (() => {
       for (const c of e.credits) {
         const unit = agg.units[c.unit] || agg.units[jrn.unit] || { precision: 2 };
         const fmtAmount = UsawaApp.fmtAmount(c.amount || 0, unit.precision);
+        const unitName = c.unit || jrn.unit;
         const entryDiv = document.createElement("div");
         entryDiv.className = "tx-entry";
-        entryDiv.innerHTML = `<span class="tx-account">${c.type}/${c.account}</span><span class="tx-amount">${fmtAmount}</span>`;
+        entryDiv.innerHTML = `<span class="tx-account">${c.type}/${c.account} (${unitName})</span><span class="tx-amount">${fmtAmount}</span>`;
         tdCr.appendChild(entryDiv);
       }
       tr.appendChild(tdCr);

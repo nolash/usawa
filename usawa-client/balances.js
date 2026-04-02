@@ -2,8 +2,10 @@ const UsawaBalances = (() => {
   function buildAccountTree(accounts) {
     const tree = {};
     for (const a of accounts) {
-      if (!tree[a.type]) tree[a.type] = {};
-      tree[a.type][a.name] = (tree[a.type][a.name] || 0) + a.amount;
+      const unit = a.unit || 'BTC';
+      if (!tree[unit]) tree[unit] = {};
+      if (!tree[unit][a.type]) tree[unit][a.type] = {};
+      tree[unit][a.type][a.name] = (tree[unit][a.type][a.name] || 0) + a.amount;
     }
     return tree;
   }
@@ -12,17 +14,10 @@ const UsawaBalances = (() => {
     const cache = UsawaApp.cache;
     const panel = UsawaApp.panel;
     const { agg } = cache;
-    const sym = agg.totals.unit;
-    const u = agg.units[sym];
-    if (!u) {
-      UsawaApp.info("No unit definition for " + sym);
-      return;
-    }
-    const fmt = (v) => UsawaApp.fmtAmount(v || 0, u.precision);
 
     const h = document.createElement("h3");
     h.className = "agg-unit";
-    h.textContent = sym + " \u2014 " + title;
+    h.textContent = title;
     panel.appendChild(h);
 
     const tree = buildAccountTree(
@@ -39,31 +34,49 @@ const UsawaBalances = (() => {
     }
     tbl.appendChild(hdr);
 
-    for (const type of types) {
-      const children = tree[type] || {};
-      const names = Object.keys(children).sort();
-      const typeTotal = names.reduce((s, n) => s + children[n], 0);
+    const units = Object.keys(tree).sort();
+    for (const unit of units) {
+      const u = agg.units[unit];
+      if (!u) continue;
+      const fmt = (v) => UsawaApp.fmtAmount(v || 0, u.precision);
+      const trUnit = document.createElement("tr");
+      trUnit.className = "bal-unit";
+      const tdUnitName = document.createElement("td");
+      tdUnitName.textContent = unit;
+      tdUnitName.style.fontWeight = "bold";
+      const tdUnitAmt = document.createElement("td");
+      trUnit.appendChild(tdUnitName);
+      trUnit.appendChild(tdUnitAmt);
+      tbl.appendChild(trUnit);
 
-      const trType = document.createElement("tr");
-      trType.className = "bal-type";
-      const tdName = document.createElement("td");
-      tdName.textContent = type;
-      const tdAmt = document.createElement("td");
-      tdAmt.textContent = fmt(typeTotal);
-      trType.appendChild(tdName);
-      trType.appendChild(tdAmt);
-      tbl.appendChild(trType);
+      for (const type of types) {
+        const children = tree[unit][type] || {};
+        const names = Object.keys(children).sort();
+        if (names.length === 0) continue;
+        
+        const typeTotal = names.reduce((s, n) => s + children[n], 0);
 
-      for (const name of names) {
-        const tr = document.createElement("tr");
-        tr.className = "bal-child";
-        const tdN = document.createElement("td");
-        tdN.textContent = type + "/" + name;
-        const tdA = document.createElement("td");
-        tdA.textContent = fmt(children[name]);
-        tr.appendChild(tdN);
-        tr.appendChild(tdA);
-        tbl.appendChild(tr);
+        const trType = document.createElement("tr");
+        trType.className = "bal-type";
+        const tdName = document.createElement("td");
+        tdName.textContent = "  " + type;
+        const tdAmt = document.createElement("td");
+        tdAmt.textContent = fmt(typeTotal);
+        trType.appendChild(tdName);
+        trType.appendChild(tdAmt);
+        tbl.appendChild(trType);
+
+        for (const name of names) {
+          const tr = document.createElement("tr");
+          tr.className = "bal-child";
+          const tdN = document.createElement("td");
+          tdN.textContent = "    " + type + "/" + name;
+          const tdA = document.createElement("td");
+          tdA.textContent = fmt(children[name]);
+          tr.appendChild(tdN);
+          tr.appendChild(tdA);
+          tbl.appendChild(tr);
+        }
       }
     }
 
