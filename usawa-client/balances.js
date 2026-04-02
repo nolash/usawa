@@ -36,8 +36,7 @@ const UsawaBalances = (() => {
 
     const units = Object.keys(tree).sort();
     for (const unit of units) {
-      const u = agg.units[unit];
-      if (!u) continue;
+      const u = agg.units[unit] || { precision: 2, exchange: 1 };
       const fmt = (v) => UsawaApp.fmtAmount(v || 0, u.precision);
       const trUnit = document.createElement("tr");
       trUnit.className = "bal-unit";

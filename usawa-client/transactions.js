@@ -146,9 +146,11 @@ const UsawaTransactions = (() => {
     const dateFrom = document.createElement("input");
     dateFrom.type = "date";
     dateFrom.className = "tx-filter-date";
+    dateFrom.tabIndex = 1;
     const dateTo = document.createElement("input");
     dateTo.type = "date";
     dateTo.className = "tx-filter-date";
+    dateTo.tabIndex = 2;
     if (filter.mode === "date") {
       dateFrom.value = filter.from || "";
       dateTo.value = filter.to || "";
@@ -162,8 +164,28 @@ const UsawaTransactions = (() => {
       UsawaApp.renderTab("transactions");
     };
     
-    dateFrom.onblur = applyDate;
-    dateTo.onblur = applyDate;
+    dateFrom.addEventListener("blur", applyDate);
+    dateFrom.addEventListener("keydown", (ev) => {
+      if (ev.key === "Tab" && !ev.shiftKey) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        dateTo.focus();
+      }
+    });
+    dateFrom.addEventListener("change", () => {
+      if (dateFrom.value) {
+        dateTo.min = dateFrom.value;
+      }
+      applyDate();
+    });
+    dateTo.addEventListener("blur", applyDate);
+    dateTo.addEventListener("keydown", (ev) => {
+      if (ev.key === "Tab" && ev.shiftKey) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        dateFrom.focus();
+      }
+    });
 
     const dateSep = document.createElement("span");
     dateSep.textContent = " \u2013 ";

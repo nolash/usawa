@@ -1,1 +1,41 @@
-<entry xmlns="http://usawa.defalsify.org/"><data><parent>d628e7524aa9757ce4052f5af98504cdc8c2750134b12e89d24889f5025d2ad1ff68bbf0dae5d198386a81e23ab820f3f3cf2c2a68dea9750939aba5ed4ebdc1</parent><ref>3cae2526-b7dc-4422-9a41-a314d2bf3330</ref><serial>3</serial><date>2026-03-16</date><dateTimeRegistered>2026-03-16T19:01:27Z</dateTimeRegistered><description>Third Entry as Liability</description><debit type="liability"><unit>BTC</unit><account>liability/car</account><amount>5000</amount></debit><credit type="expense"><unit>BTC</unit><account>expense/servicing</account><amount>-5000</amount></credit><attachment mime="text/plain"><digest algo="sha512">6cf2b6c292b61d6736e0f164e06cb8e1d988f57e82066642e33d1e9b82d4dbe786ff648abeb8ecdd5ca37948c508fcc895f11db602aa58997537f345eaa0604d</digest><filename>logs.txt</filename><description>Text file: logs.txt</description></attachment></data><sig keyid="aa881e9aa6d372b7410f0611da62d0d1713036793e6d13689c69b29d49be5c44" type="ed25519">f3dd62512e5059180673491be72dc65e36773ea5a35c52bc3ad5cb3d55e49526ebdd138eb64a00660da5d2fc77da33df03cc69ce45fbaf8c661b192d963e2900</sig></entry>
+<entry xmlns="http://usawa.defalsify.org/">
+    <data>
+        <parent>
+            00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000</parent>
+        <ref>b62ab2e5-c522-4ec5-93e3-4981a3bd1552</ref>
+        <serial>1</serial>
+        <date>2025-09-16</date>
+        <dateTimeRegistered>2026-04-02T19:29:38Z</dateTimeRegistered>
+        <description>FREUND, LTDA. DE C.V.; paint gear</description>
+        <debit type="liability">
+            <unit>USD</unit>
+            <account>cash/louis</account>
+            <amount>1625</amount>
+        </debit>
+        <credit type="expense">
+            <unit>USD</unit>
+            <account>decoration</account>
+            <amount>1438</amount>
+        </credit>
+        <credit type="asset">
+            <unit>USD</unit>
+            <account>IVA</account>
+            <amount>186</amount>
+        </credit>
+        <attachment mime="application/pdf" ref="b62ab2e5-c522-4ec5-93e3-4981a3bd1552">
+            <digest algo="sha512">
+                13a709e25a9d88630a6b6d82bcb4baabe603e860681a2b7d912c8ad33dbc06796cf3dfa1ad5de841a528ba86d09f2f78e07023409d192c859214b32eab229a9b</digest>
+            <extref>B62AB2E5-C522-4EC5-93E3-4981A3BD1552</extref>
+            <filename>B62AB2E5-C522-4EC5-93E3-4981A3BD1552.pdf.pdf</filename>
+            <description>ZnJldW5kIG1pc2MgY2FzYW5vZG8K</description>
+        </attachment>
+        <attachment mime="application/cbor" ref="1b2673f6-df35-4d52-b7a5-7c41997eda85">
+            <digest algo="sha512">
+                b5bc604c6e437c831c13f651c709bd72879622ec8fe2f19f1e5c7fc886feea0ca933e7fb1d0d8bb7bc83be9d1918cbae9c25e96e25897ca857129b4abb114220</digest>
+            <filename>cbor_b62ab2e5-c522-4ec5-93e3-4981a3bd1552.cbor</filename>
+            <description>fiscal json as cbor</description>
+        </attachment>
+    </data>
+    <sig keyid="8bdd284b9e6570176197a27b8313fb120129c2d9e8e8e843c8ab03243bfa287a" type="ed25519">
+        6ee086bb849c3fb6a50cf6726427dff647252eb17193c942d8c2d84b2c13718c7d7ace86a930f2509b183ace9bb514886982f4d50a4ff6699b026c0776f92f08</sig>
+</entry>

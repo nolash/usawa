@@ -31,10 +31,10 @@
       <xsl:for-each select=".//u:entry/u:data">
         <e serial="{u:serial}" date="{u:date}" desc="{u:description}" ref="{u:ref}">
           <xsl:for-each select="u:debit">
-            <d type="{@type}" account="{u:account}" amount="{u:amount}"/>
+            <d type="{@type}" account="{u:account}" amount="{u:amount}" unit="{u:unit}"/>
           </xsl:for-each>
           <xsl:for-each select="u:credit">
-            <c type="{@type}" account="{u:account}" amount="{u:amount}"/>
+            <c type="{@type}" account="{u:account}" amount="{u:amount}" unit="{u:unit}"/>
           </xsl:for-each>
           <xsl:for-each select="u:attachment">
             <att mime="{@mime}" uuid="{@uuid}" filename="{u:filename}" digest="{u:digest}"/>

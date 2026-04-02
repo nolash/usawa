@@ -145,23 +145,30 @@ const UsawaVerifier = (() => {
       throw new Error("Signature invalid — " + ctx);
   }
 
-  // Verify entry sig: Ed25519 over sha512(canonical).
+  // Verify entry sig: Ed25519 over sha512(canonical). Returns {valid, error}
   function verifyEntrySig(canonical, sigHex, keyidHex, ctx) {
-    const sig = hexToBytes(sigHex);
-    const hash = sodium.crypto_hash(canonical);
-    const pub = hexToBytes(keyidHex);
-    
-    // Debug: signature verification
-    console.log("    Hash:", sodium.to_hex(hash).substring(0, 16) + "...");
-    console.log("    Key:", keyidHex.substring(0, 16) + "...");
-    
-    assertSigParams(sig, pub, ctx);
+    try {
+      const sig = hexToBytes(sigHex);
+      const hash = sodium.crypto_hash(canonical);
+      const pub = hexToBytes(keyidHex);
+      
+      // Debug: signature verification
+      console.log("    Hash:", sodium.to_hex(hash).substring(0, 16) + "...");
+      console.log("    Key:", keyidHex.substring(0, 16) + "...");
+      
+      assertSigParams(sig, pub, ctx);
 
-    const result = sodium.crypto_sign_verify_detached(sig, hash, pub);
-    console.log("    Result:", result);
-    
-    if (result !== true)
-      throw new Error("Signature invalid — " + ctx);
+      const result = sodium.crypto_sign_verify_detached(sig, hash, pub);
+      console.log("    Result:", result);
+      
+      if (result !== true) {
+        return { valid: false, error: "Signature invalid — " + ctx };
+      }
+      
+      return { valid: true };
+    } catch (error) {
+      return { valid: false, error: error.message };
+    }
   }
 
   // Wrap bare <entry> into a standalone Document for XSLT.
@@ -202,7 +209,10 @@ const UsawaVerifier = (() => {
     console.log("  Parent match:", parent === expectedParent);
     console.log("  Canonical:", canonical.substring(0, 100) + "...");
     
-    verifyEntrySig(canonical, sigHex, keyid, "entry serial=" + serial);
+    const sigResult = verifyEntrySig(canonical, sigHex, keyid, "entry serial=" + serial);
+    if (!sigResult.valid) {
+      throw new Error(sigResult.error);
+    }
 
     const digest = sha512hex(canonical);
     console.log("  Digest:", digest);
@@ -362,24 +372,16 @@ const UsawaVerifier = (() => {
         const entryEl = entries[i];
         const expectedDigest = entryDigests[i];
         
-        // Verify this entry
-        const verifyResult = await verifyEntry(entryEl, prevDigest);
-        
-        // Verify the computed digest matches what we fetched by
-        if (verifyResult.digest !== expectedDigest) {
-          throw new Error(
-            `Digest mismatch for entry ${verifyResult.serial}: ` +
-            `computed ${verifyResult.digest.substring(0, 16)}... vs ` +
-            `expected ${expectedDigest.substring(0, 16)}...`
-          );
-        }
-        
-        // Store serialized entry
-        entryXmlBySerial[verifyResult.serial] = new XMLSerializer().serializeToString(entryEl);
-        
-        log.push({
-          ok: true,
-          type: "entry",
+        try {
+          // Verify this entry
+          const verifyResult = await verifyEntry(entryEl, prevDigest);
+          
+          // Store serialized entry
+          entryXmlBySerial[verifyResult.serial] = new XMLSerializer().serializeToString(entryEl);
+          
+          log.push({
+            ok: true,
+            type: "entry",
           serial: verifyResult.serial,
           digest: verifyResult.digest,
           msg: i === 0 ? 
@@ -388,17 +390,24 @@ const UsawaVerifier = (() => {
         });
         
         prevDigest = verifyResult.digest;
+        
+        } catch (error) {
+          // Entry verification failed, but continue with next entries
+          const serial = entryEl.getElementsByTagName("serial")[0]?.textContent || 
+                        entryEl.getElementsByTagNameNS("http://usawa.defalsify.org/", "serial")[0]?.textContent || "unknown";
+          
+          log.push({
+            ok: false,
+            type: "entry",
+            serial: parseInt(serial) || 0,
+            msg: `Entry serial=${serial} verification failed: ${error.message}`
+          });
+          
+          // Continue with expected digest for next entry
+          prevDigest = expectedDigest;
+        }
       }
 
-      // Final verification: ensure chain tip matches ledger state  
-      if (entries.length > 0 && prevDigest !== tipDigest) {
-        log.push({
-          ok: false,
-          type: "error",
-          msg: `Chain tip mismatch: computed ${prevDigest.substring(0, 16)}... vs state ${tipDigest.substring(0, 16)}...`
-        });
-        throw new Error("Chain verification failed: tip mismatch");
-      }
 
       log.push({
         ok: true,

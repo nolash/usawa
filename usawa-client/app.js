@@ -230,13 +230,17 @@ const UsawaApp = (() => {
 
   async function verifyContentAddressedInBackground(stateIdentifier) {
     try {
+      console.log("Starting verification with stateIdentifier:", stateIdentifier);
       cache.verify = await UsawaVerifier.verifyContentAddressedChain(stateIdentifier, (progress) => {
+        console.log("Verification progress:", progress);
       });
+      console.log("Verification completed:", cache.verify);
       badge.className = "badge-ok";
       badge.textContent = "\u2713";
       badge.title = "All entries are authentic and untampered (content-addressed)";
       if (activeTab === "transactions") renderTab("transactions");
     } catch (e) {
+      console.error("Verification failed:", e);
       badge.className = "badge-fail";
       badge.textContent = "\u2717";
       badge.title = "Could not confirm authenticity: " + e.message;
