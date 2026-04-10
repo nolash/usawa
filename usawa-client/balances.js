@@ -58,7 +58,7 @@ const UsawaBalances = (() => {
         const trType = document.createElement("tr");
         trType.className = "bal-type";
         const tdName = document.createElement("td");
-        tdName.textContent = "  " + type;
+        tdName.textContent = type;
         const tdAmt = document.createElement("td");
         tdAmt.textContent = fmt(typeTotal);
         trType.appendChild(tdName);
@@ -69,7 +69,7 @@ const UsawaBalances = (() => {
           const tr = document.createElement("tr");
           tr.className = "bal-child";
           const tdN = document.createElement("td");
-          tdN.textContent = "    " + type + "/" + name;
+          tdN.textContent = name;
           const tdA = document.createElement("td");
           tdA.textContent = fmt(children[name]);
           tr.appendChild(tdN);
