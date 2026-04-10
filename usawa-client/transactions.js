@@ -218,6 +218,13 @@ const UsawaTransactions = (() => {
       return;
     }
 
+    const table = tr.closest('table');
+    const allExpanded = table.querySelectorAll('.tx-expanded');
+    const allDetails = table.querySelectorAll('.tx-detail-row');
+    
+    allExpanded.forEach(row => row.classList.remove('tx-expanded'));
+    allDetails.forEach(detail => detail.remove());
+
     tr.classList.add("tx-expanded");
     const detail = document.createElement("tr");
     detail.className = "tx-detail-row";
@@ -308,6 +315,14 @@ const UsawaTransactions = (() => {
       add("Authenticity", "\u2717 Could not confirm");
     } else {
       add("Authenticity", "\u2026 Checking");
+    }
+
+    const xmlContent = cache.xmlBySerial && cache.xmlBySerial[entry.serial];
+    if (xmlContent) {
+      const xmlPre = document.createElement("pre");
+      xmlPre.className = "tx-xml";
+      xmlPre.textContent = xmlContent;
+      add("Entry XML", xmlPre);
     }
 
     td.appendChild(dl);

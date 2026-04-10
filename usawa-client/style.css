@@ -316,6 +316,19 @@ button {
   margin: 0;
   color: #ccc;
 }
+.tx-xml {
+  font-family: monospace;
+  font-size: 0.7rem;
+  color: #999;
+  background: #0d0d0d;
+  padding: 0.5rem;
+  border: 1px solid #333;
+  border-radius: 2px;
+  max-height: 15rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
 
 /* ── Download links ── */
 .dl-btn {
