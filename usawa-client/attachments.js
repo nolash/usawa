@@ -19,12 +19,30 @@ const UsawaAttachments = (() => {
     
     try {
       const content = await fetchAttachmentContent(attachment);
-      const blob = new Blob([content], { type: mime || 'application/octet-stream' });
+      let downloadContent = content;
+      let downloadMime = mime || 'application/octet-stream';
+      let downloadFilename = filename || uuid || digest.slice(0, 16);
+      
+      if (mime === 'application/cbor') {
+        try {
+          const jsonData = await convertCborToJson(content);
+          downloadContent = new TextEncoder().encode(JSON.stringify(jsonData, null, 2));
+          downloadMime = 'application/json';
+          downloadFilename = downloadFilename.replace(/\.cbor$/i, '.json');
+          if (!downloadFilename.endsWith('.json')) {
+            downloadFilename += '.json';
+          }
+        } catch (cborError) {
+          console.warn('CBOR conversion failed, downloading as binary:', cborError);
+        }
+      }
+      
+      const blob = new Blob([downloadContent], { type: downloadMime });
       const url = URL.createObjectURL(blob);
       
       const a = document.createElement('a');
       a.href = url;
-      a.download = filename || uuid || digest.slice(0, 16);
+      a.download = downloadFilename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -34,6 +52,135 @@ const UsawaAttachments = (() => {
     }
   }
   
+  async function convertCborToJson(arrayBuffer) {
+    try {
+      const bytes = new Uint8Array(arrayBuffer);
+      return decodeCbor(bytes);
+    } catch (error) {
+      throw new Error('Failed to decode CBOR: ' + error.message);
+    }
+  }
+  
+  function decodeCbor(bytes) {
+    let offset = 0;
+    
+    function readByte() {
+      if (offset >= bytes.length) throw new Error('Unexpected end of CBOR data');
+      return bytes[offset++];
+    }
+    
+    function readBytes(count) {
+      if (offset + count > bytes.length) throw new Error('Unexpected end of CBOR data');
+      const result = bytes.slice(offset, offset + count);
+      offset += count;
+      return result;
+    }
+    
+    function readUint(bytes) {
+      let result = 0;
+      for (let i = 0; i < bytes.length; i++) {
+        result = result * 256 + bytes[i];
+      }
+      return result;
+    }
+    
+    function decode() {
+      const byte = readByte();
+      const majorType = byte >> 5;
+      const additionalInfo = byte & 0x1f;
+      
+      let length;
+      if (additionalInfo < 24) {
+        length = additionalInfo;
+      } else if (additionalInfo === 24) {
+        length = readByte();
+      } else if (additionalInfo === 25) {
+        length = readUint(readBytes(2));
+      } else if (additionalInfo === 26) {
+        length = readUint(readBytes(4));
+      } else if (additionalInfo === 27) {
+        length = readUint(readBytes(8));
+      } else {
+        throw new Error('Unsupported additional info: ' + additionalInfo);
+      }
+      
+      switch (majorType) {
+        case 0:
+          return length;
+        case 1:
+          return -1 - length;
+        case 2:
+          return new TextDecoder().decode(readBytes(length));
+        case 3:
+          return new TextDecoder().decode(readBytes(length));
+        case 4: {
+          const array = [];
+          for (let i = 0; i < length; i++) {
+            array.push(decode());
+          }
+          return array;
+        }
+        case 5: {
+          const obj = {};
+          for (let i = 0; i < length; i++) {
+            const key = decode();
+            const value = decode();
+            obj[key] = value;
+          }
+          return obj;
+        }
+        case 6: {
+          const tag = length;
+          const value = decode();
+          if (tag === 0) {
+            return new Date(value);
+          } else if (tag === 1) {
+            return new Date(value * 1000);
+          } else if (tag === 2 || tag === 3) {
+            return value;
+          } else {
+            return { tag, value };
+          }
+        }
+        case 7:
+          if (additionalInfo === 20) return false;
+          if (additionalInfo === 21) return true;
+          if (additionalInfo === 22) return null;
+          if (additionalInfo === 25) {
+            const bytes = readBytes(2);
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const halfFloat = view.getUint16(0, false);
+            const sign = (halfFloat & 0x8000) >> 15;
+            const exponent = (halfFloat & 0x7C00) >> 10;
+            const fraction = halfFloat & 0x03FF;
+            
+            if (exponent === 0) {
+              return (sign ? -1 : 1) * Math.pow(2, -14) * (fraction / Math.pow(2, 10));
+            } else if (exponent === 0x1F) {
+              return fraction ? NaN : (sign ? -Infinity : Infinity);
+            } else {
+              return (sign ? -1 : 1) * Math.pow(2, exponent - 15) * (1 + fraction / Math.pow(2, 10));
+            }
+          }
+          if (additionalInfo === 26) {
+            const bytes = readBytes(4);
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            return view.getFloat32(0, false);
+          }
+          if (additionalInfo === 27) {
+            const bytes = readBytes(8);
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            return view.getFloat64(0, false);
+          }
+          throw new Error('Unsupported simple value: ' + additionalInfo);
+        default:
+          throw new Error('Unsupported major type: ' + majorType);
+      }
+    }
+    
+    return decode();
+  }
+
   async function fetchAttachmentContent(attachment) {
     const { digest } = attachment;
     
