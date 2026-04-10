@@ -104,20 +104,40 @@ const UsawaApp = (() => {
     if (!sodiumReady) return;
 
     status.innerHTML = "";
-    panel.innerHTML = '<div class="panel-loading">Loading from content-addressed store\u2026</div>';
+    panel.innerHTML = `
+      <div class="panel-loading">
+        <div>Loading your ledger...</div>
+        <div class="progress-container">
+          <div class="progress-bar" id="loadProgress"></div>
+        </div>
+        <div id="loadStatus">Getting ready...</div>
+      </div>`;
     badge.className = "badge-loading";
     badge.textContent = "\u23f3";
     badge.title = "Loading and verifying\u2026";
 
     try {
+      let totalEntries = 0;
       const result = await UsawaContentAddressed.loadContentAddressedLedger(stateIdentifier, (progress) => {
+        const progressBar = document.getElementById('loadProgress');
+        const statusDiv = document.getElementById('loadStatus');
+        
         if (progress.type === 'using_configured_tip') {
           info(`Using configured ledger: ${progress.tipDigest.substring(0, 16)}...`);
+          if (statusDiv) statusDiv.textContent = 'Found your ledger...';
         } else if (progress.type === 'loading_configured_ledger') {
           info(`Loading configured ledger file: ${progress.tipDigest.substring(0, 16)}...`);
+          if (statusDiv) statusDiv.textContent = 'Opening ledger...';
         } else if (progress.type === 'fetching') {
+          totalEntries = Math.max(totalEntries, progress.count);
+          const percent = totalEntries > 0 ? (progress.count / totalEntries) * 50 : 0;
+          if (progressBar) progressBar.style.width = percent + '%';
+          if (statusDiv) statusDiv.textContent = `Loading entries (${progress.count}/${totalEntries})...`;
           info(`Fetching entry ${progress.count}: ${progress.digest.substring(0, 16)}...`);
         } else if (progress.type === 'complete') {
+          totalEntries = progress.entryCount;
+          if (progressBar) progressBar.style.width = '50%';
+          if (statusDiv) statusDiv.textContent = `Preparing your data...`;
           info(`Loaded ${progress.entryCount} entries from content-addressed store`);
         }
       });
@@ -128,15 +148,26 @@ const UsawaApp = (() => {
       cache.text = text;
       cache.contentAddressedResult = result;
 
+      const progressBar = document.getElementById('loadProgress');
+      const statusDiv = document.getElementById('loadStatus');
+      
+      if (statusDiv) statusDiv.textContent = 'Organizing your transactions...';
+      if (progressBar) progressBar.style.width = '75%';
+      
       cache.agg = await UsawaAggregator.aggregate(doc);
       cache.jrn = await UsawaAggregator.journal(doc);
 
       buildXmlBySerial(doc);
-      renderTab(activeTab);
       
-      if (result.tipDigest) {
-        verifyContentAddressedInBackground(result.tipDigest);
-      }
+      if (progressBar) progressBar.style.width = '100%';
+      if (statusDiv) statusDiv.textContent = 'Ready to view!';
+      
+      setTimeout(() => {
+        renderTab(activeTab);
+        if (result.tipDigest) {
+          verifyContentAddressedInBackground(result.tipDigest);
+        }
+      }, 200);
       
     } catch (e) {
       panel.innerHTML = "";

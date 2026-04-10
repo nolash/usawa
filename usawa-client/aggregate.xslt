@@ -73,7 +73,7 @@
       <liability><xsl:value-of select="$liability"/></liability>
       <accounts>
         <xsl:for-each select="$entries/u:debit | $entries/u:credit">
-          <a type="{@type}" name="{u:account}" amount="{u:amount}" date="{../u:date}"/>
+          <a type="{@type}" name="{u:account}" amount="{u:amount}" date="{../u:date}" unit="{u:unit}"/>
         </xsl:for-each>
       </accounts>
     </totals>
@@ -121,7 +121,7 @@
       <liability><xsl:value-of select="$liability"/></liability>
       <accounts>
         <xsl:for-each select="$entries/debit | $entries/credit">
-          <a type="{@type}" name="{account}" amount="{amount}" date="{../date}"/>
+          <a type="{@type}" name="{account}" amount="{amount}" date="{../date}" unit="{unit}"/>
         </xsl:for-each>
       </accounts>
     </totals>

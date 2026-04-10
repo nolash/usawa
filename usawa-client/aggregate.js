@@ -121,6 +121,7 @@ const UsawaAggregator = (() => {
         name: a.getAttribute("name"),
         amount: parseInt(a.getAttribute("amount") || "0", 10),
         date: a.getAttribute("date") || "",
+        unit: a.getAttribute("unit"),
       });
     }
 
@@ -241,6 +242,7 @@ const UsawaAggregator = (() => {
           type: dEls[j].getAttribute("type"),
           account: dEls[j].getAttribute("account"),
           amount: parseInt(dEls[j].getAttribute("amount") || "0", 10),
+          unit: dEls[j].getAttribute("unit"),
         });
       }
 
@@ -250,6 +252,7 @@ const UsawaAggregator = (() => {
           type: cEls[j].getAttribute("type"),
           account: cEls[j].getAttribute("account"),
           amount: parseInt(cEls[j].getAttribute("amount") || "0", 10),
+          unit: cEls[j].getAttribute("unit"),
         });
       }
 

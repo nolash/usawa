@@ -312,8 +312,21 @@ const UsawaContentAddressed = (() => {
       };
     }
 
-    // 2. Try to fetch ledger file and extract tip
+    // 2. Use LEDGER_FILE as tip digest or fetch from ledger state
     if (typeof LEDGER_FILE !== "undefined" && LEDGER_FILE) {
+      if (/^[a-f0-9]{128}$/i.test(LEDGER_FILE)) {
+        if (progressCallback) {
+          progressCallback({
+            type: "using_direct_tip",
+            tipDigest: LEDGER_FILE,
+          });
+        }
+        return {
+          tipDigest: LEDGER_FILE,
+          source: "direct_hash",
+        };
+      }
+      
       try {
         if (progressCallback) {
           progressCallback({

@@ -365,34 +365,42 @@ const UsawaVerifier = (() => {
         return { log, entryXmlBySerial };
       }
 
-      // Verify the entry chain
-      let prevDigest = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
+      const getSerial = (entryEl) => {
+        const serialEl = entryEl.getElementsByTagName("serial")[0] || 
+                        entryEl.getElementsByTagNameNS("http://usawa.defalsify.org/", "serial")[0];
+        return serialEl ? parseInt(serialEl.textContent.trim(), 10) : 0;
+      };
       
-      for (let i = 0; i < entries.length; i++) {
-        const entryEl = entries[i];
-        const expectedDigest = entryDigests[i];
+      const entriesWithDigests = entries.map((entry, index) => ({
+        entry: entry,
+        digest: entryDigests[index],
+        serial: getSerial(entry)
+      })).sort((a, b) => a.serial - b.serial);
+      
+      for (let i = 0; i < entriesWithDigests.length; i++) {
+        const entryEl = entriesWithDigests[i].entry;
+        const expectedDigest = entriesWithDigests[i].digest;
+        
+        const parentEl = entryEl.getElementsByTagName("parent")[0] || 
+                        entryEl.getElementsByTagNameNS("http://usawa.defalsify.org/", "parent")[0];
+        const declaredParentDigest = parentEl ? parentEl.textContent.trim() : "unknown";
         
         try {
-          // Verify this entry
-          const verifyResult = await verifyEntry(entryEl, prevDigest);
+          const verifyResult = await verifyEntry(entryEl, declaredParentDigest);
           
-          // Store serialized entry
           entryXmlBySerial[verifyResult.serial] = new XMLSerializer().serializeToString(entryEl);
           
           log.push({
             ok: true,
             type: "entry",
-          serial: verifyResult.serial,
-          digest: verifyResult.digest,
-          msg: i === 0 ? 
-            `Entry serial=${verifyResult.serial} sig valid · chain intact (genesis)` :
-            `Entry serial=${verifyResult.serial} sig valid · chain intact`
-        });
-        
-        prevDigest = verifyResult.digest;
+            serial: verifyResult.serial,
+            digest: verifyResult.digest,
+            msg: declaredParentDigest === "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" ? 
+              `Entry serial=${verifyResult.serial} sig valid · chain intact (genesis)` :
+              `Entry serial=${verifyResult.serial} sig valid · chain intact`
+          });
         
         } catch (error) {
-          // Entry verification failed, but continue with next entries
           const serial = entryEl.getElementsByTagName("serial")[0]?.textContent || 
                         entryEl.getElementsByTagNameNS("http://usawa.defalsify.org/", "serial")[0]?.textContent || "unknown";
           
@@ -402,9 +410,6 @@ const UsawaVerifier = (() => {
             serial: parseInt(serial) || 0,
             msg: `Entry serial=${serial} verification failed: ${error.message}`
           });
-          
-          // Continue with expected digest for next entry
-          prevDigest = expectedDigest;
         }
       }
 

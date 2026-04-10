@@ -1,4 +1,5 @@
-const RESOLVER_PATH = "ledger_exports/ledger_gen_out.xml/";
+const RESOLVER_PATH = "ledger_exports/files/files/obj/";
 
 //  the tip
-const LEDGER_FILE = "current.xml";
+const LEDGER_FILE =
+  "190ca42e235a1c959f0ec297899d063b31c97fc0880419c67ad71281096099aa6b2e62341ace2c761ef18116355e301283076282f59e911787a9980f52628aec";

@@ -154,6 +154,23 @@ button {
   padding: 2rem 0;
 }
 
+.progress-container {
+  width: 80%;
+  height: 6px;
+  background: #333;
+  border-radius: 3px;
+  margin: 1rem auto;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: #7cf;
+  width: 0%;
+  transition: width 0.3s ease;
+  border-radius: 3px;
+}
+
 /* ── Status line ── */
 #status {
   margin-top: 0.4rem;
@@ -387,4 +404,119 @@ button {
   color: #888;
   font-size: 0.7rem;
   margin-left: 8px;
+}
+
+/* Mobile responsive styles */
+@media (max-width: 768px) {
+  body {
+    margin: 0.5rem auto;
+    padding: 0 0.5rem;
+    font-size: 0.9rem;
+  }
+  
+  #topBar {
+    margin-bottom: 0.4rem;
+  }
+  
+  h2 {
+    font-size: 1.3rem;
+  }
+  
+  #tabBar {
+    margin-bottom: 0.5rem;
+  }
+  
+  .tab {
+    padding: 0.6rem 0.8rem;
+    font-size: 0.85rem;
+  }
+  
+  .agg-table {
+    font-size: 0.8rem;
+  }
+  
+  .tx-entry {
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0.3rem 0;
+    padding: 0.3rem;
+    border: 1px solid #333;
+    border-radius: 3px;
+  }
+  
+  .tx-amount {
+    margin-left: 0;
+    margin-top: 0.2rem;
+    text-align: left;
+  }
+  
+  .tx-scroll {
+    max-height: 70vh;
+  }
+  
+  .journal-table,
+  .agg-table {
+    width: 100%;
+    table-layout: auto;
+  }
+  
+  .journal-table td,
+  .agg-table td {
+    padding: 0.3rem 0.2rem;
+    word-wrap: break-word;
+  }
+  
+  .progress-container {
+    width: 90%;
+  }
+  
+  .tx-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+  }
+  
+  .tx-sort-group,
+  .tx-filter-group {
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    padding: 0.3rem 0;
+  }
+  
+  .tx-filter-kw {
+    width: 6rem;
+    flex: 1;
+    min-width: 6rem;
+  }
+  
+  .tx-filter-date {
+    flex: 1;
+    min-width: 5rem;
+  }
+  
+  .tx-sort-btn {
+    flex: 1;
+    min-width: 4rem;
+    text-align: center;
+  }
+}
+
+/* Extra small mobile devices */
+@media (max-width: 480px) {
+  .tx-filter-group {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+  }
+  
+  .tx-filter-group > span {
+    margin-bottom: 0.2rem;
+  }
+  
+  .tx-filter-kw,
+  .tx-filter-date {
+    width: 100%;
+    min-width: unset;
+  }
 }
