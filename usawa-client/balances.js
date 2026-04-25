@@ -75,6 +75,8 @@ const UsawaBalances = (() => {
     clearBtn.addEventListener("click", clearDateFilter);
     dateFrom.addEventListener("keydown", (e) => e.key === "Enter" && applyDateFilter());
     dateTo.addEventListener("keydown", (e) => e.key === "Enter" && applyDateFilter());
+    dateFrom.addEventListener("change", applyDateFilter);
+    dateTo.addEventListener("change", applyDateFilter);
 
     filterDiv.appendChild(label);
     filterDiv.appendChild(dateFrom);

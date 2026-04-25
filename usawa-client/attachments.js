@@ -108,7 +108,7 @@ const UsawaAttachments = (() => {
         length = readUint(readBytes(4));
       } else if (additionalInfo === 31) {
         if (majorType === 2 || majorType === 3 || majorType === 4 || majorType === 5) {
-          length = -1; // Indefinite length
+          length = -1;
         } else {
           throw new Error('Invalid indefinite length for major type: ' + majorType);
         }
@@ -123,12 +123,11 @@ const UsawaAttachments = (() => {
           return -1 - length;
         case 2:
           if (length === -1) {
-            // Indefinite length byte string
             const chunks = [];
             while (true) {
               const nextByte = bytes[offset];
               if (nextByte === 0xFF) {
-                readByte(); // consume break
+                readByte();
                 break;
               }
               chunks.push(readBytes(decode()));
@@ -145,12 +144,11 @@ const UsawaAttachments = (() => {
           return new TextDecoder().decode(readBytes(length));
         case 3:
           if (length === -1) {
-            // Indefinite length text string
             const chunks = [];
             while (true) {
               const nextByte = bytes[offset];
               if (nextByte === 0xFF) {
-                readByte(); // consume break
+                readByte();
                 break;
               }
               chunks.push(decode());
@@ -161,11 +159,10 @@ const UsawaAttachments = (() => {
         case 4: {
           const array = [];
           if (length === -1) {
-            // Indefinite length array
             while (true) {
               const nextByte = bytes[offset];
               if (nextByte === 0xFF) {
-                readByte(); // consume break
+                readByte();
                 break;
               }
               array.push(decode());
@@ -180,11 +177,10 @@ const UsawaAttachments = (() => {
         case 5: {
           const obj = {};
           if (length === -1) {
-            // Indefinite length map
             while (true) {
               const nextByte = bytes[offset];
               if (nextByte === 0xFF) {
-                readByte(); // consume break
+                readByte();
                 break;
               }
               const key = decode();
@@ -219,7 +215,7 @@ const UsawaAttachments = (() => {
           if (additionalInfo === 22) return null;
           if (additionalInfo === 23) return undefined;
           if (additionalInfo === 24) {
-            return length; // Simple value 0-255
+            return length;
           }
           if (additionalInfo === 25) {
             const bytes = readBytes(2);
