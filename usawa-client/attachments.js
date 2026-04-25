@@ -274,60 +274,6 @@ const UsawaAttachments = (() => {
     throw new Error(`Could not fetch attachment ${digest.substring(0, 16)}... from resolver path`);
   }
   
-  async function tryFetchAndVerify(url, expectedDigest, algo) {
-    try {
-      const response = await fetch(url, { cache: 'no-store' });
-      if (!response.ok) return null;
-      
-      const content = await response.arrayBuffer();
-      const computedDigest = await computeDigest(content, algo);
-      
-      if (computedDigest === expectedDigest) {
-        return content;
-      } else {
-        console.warn(`Digest mismatch for ${url}: expected ${expectedDigest}, got ${computedDigest}`);
-        return null;
-      }
-    } catch (error) {
-      console.warn(`Failed to fetch ${url}: ${error.message}`);
-      return null;
-    }
-  }
-  
-  function getResolvers() {
-    if (typeof UsawaContentAddressed !== 'undefined' && UsawaContentAddressed.getAllResolvers) {
-      return UsawaContentAddressed.getAllResolvers();
-    }
-    
-    const resolvers = [];
-    
-    if (typeof RESOLVER_PATH !== 'undefined') {
-      resolvers.push({
-        algo: 'sha256',
-        url: RESOLVER_PATH.endsWith('/') ? RESOLVER_PATH : RESOLVER_PATH + '/'
-      });
-    }
-    
-    const cache = UsawaApp.cache;
-    if (cache && cache.doc) {
-      const resolverEls = cache.doc.getElementsByTagName('resolver');
-      for (const el of resolverEls) {
-        const algo = el.getAttribute('algo') || 'sha256';
-        const proto = el.getAttribute('proto') || 'https';
-        const endpoint = el.textContent.trim();
-        
-        if (endpoint) {
-          resolvers.push({
-            algo,
-            url: `${proto}://${endpoint}${endpoint.endsWith('/') ? '' : '/'}`
-          });
-        }
-      }
-    }
-    
-    return resolvers;
-  }
-  
   async function computeDigest(content, algo = 'sha256') {
     const hashAlgo = algo.toUpperCase().replace('SHA', 'SHA-');
     const hashBuffer = await crypto.subtle.digest(hashAlgo, content);

@@ -287,19 +287,36 @@ const UsawaVerifier = (() => {
     prevDigest = firstResult.digest;
 
     // Verify remaining entries
+    let failedCount = 0;
     for (let i = 1; i < entries.length; i++) {
       const entryEl = entries[i];
-      const e = await verifyEntry(entryEl, prevDigest);
-      entryXmlBySerial[e.serial] = new XMLSerializer().serializeToString(entryEl);
-      log.push({
-        ok: true,
-        type: "entry",
-        file: fullFile,
-        serial: e.serial,
-        digest: e.digest,
-        msg: "Entry serial=" + e.serial + " sig valid · chain intact",
-      });
-      prevDigest = e.digest;
+      try {
+        const e = await verifyEntry(entryEl, prevDigest);
+        entryXmlBySerial[e.serial] = new XMLSerializer().serializeToString(entryEl);
+        log.push({
+          ok: true,
+          type: "entry",
+          file: fullFile,
+          serial: e.serial,
+          digest: e.digest,
+          msg: "Entry serial=" + e.serial + " sig valid · chain intact",
+        });
+        prevDigest = e.digest;
+      } catch (error) {
+        const serial = txt(el(entryEl, "data"), "serial");
+        failedCount++;
+        log.push({
+          ok: false,
+          type: "entry",
+          file: fullFile,
+          serial: parseInt(serial) || 0,
+          msg: `Entry serial=${serial} verification failed: ${error.message}`
+        });
+      }
+    }
+
+    if (failedCount > 0) {
+      throw new Error(`${failedCount} entries failed verification`);
     }
 
     return { log, entryXmlBySerial };
@@ -414,11 +431,23 @@ const UsawaVerifier = (() => {
       }
 
 
-      log.push({
-        ok: true,
-        type: "success",
-        msg: `Content-addressed chain verification complete: ${entries.length} entries verified`
-      });
+      const failedEntries = log.filter(entry => entry.type === "entry" && !entry.ok);
+      const succeededEntries = log.filter(entry => entry.type === "entry" && entry.ok);
+      
+      if (failedEntries.length > 0) {
+        log.push({
+          ok: false,
+          type: "warning",
+          msg: `Verification completed with failures: ${succeededEntries.length} verified, ${failedEntries.length} failed`
+        });
+        throw new Error(`${failedEntries.length} entries failed verification`);
+      } else {
+        log.push({
+          ok: true,
+          type: "success",
+          msg: `Content-addressed chain verification complete: ${entries.length} entries verified`
+        });
+      }
 
       return { log, entryXmlBySerial, result };
 
