@@ -274,13 +274,6 @@ const UsawaAttachments = (() => {
     throw new Error(`Could not fetch attachment ${digest.substring(0, 16)}... from resolver path`);
   }
   
-  async function computeDigest(content, algo = 'sha256') {
-    const hashAlgo = algo.toUpperCase().replace('SHA', 'SHA-');
-    const hashBuffer = await crypto.subtle.digest(hashAlgo, content);
-    const hashArray = new Uint8Array(hashBuffer);
-    return Array.from(hashArray).map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  
   return {
     createDownloadButton,
     downloadAttachment,

@@ -321,7 +321,7 @@ const UsawaTransactions = (() => {
     if (xmlContent) {
       const xmlPre = document.createElement("pre");
       xmlPre.className = "tx-xml";
-      xmlPre.textContent = xmlContent;
+      xmlPre.textContent = xmlContent.trim();
       add("Entry XML", xmlPre);
     }
 
