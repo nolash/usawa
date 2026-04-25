@@ -1,13 +1,88 @@
 const UsawaBalances = (() => {
+  let dateFilter = { mode: null, from: null, to: null };
+
+  function toTimestamp(dateStr) {
+    if (!dateStr) return 0;
+    if (dateStr.includes("T")) return new Date(dateStr).getTime();
+    return new Date(dateStr + "T23:59:59.999").getTime();
+  }
+
+  function isWithinDateRange(account) {
+    if (dateFilter.mode !== "date") return true;
+    if (!account.date) return true;
+    const accountTime = toTimestamp(account.date);
+    const fromTime = dateFilter.from ? new Date(dateFilter.from + "T00:00:00").getTime() : -Infinity;
+    const toTime = dateFilter.to ? new Date(dateFilter.to + "T23:59:59.999").getTime() : Infinity;
+    return accountTime >= fromTime && accountTime <= toTime;
+  }
+
   function buildAccountTree(accounts) {
     const tree = {};
-    for (const a of accounts) {
+    const filteredAccounts = accounts.filter(isWithinDateRange);
+    for (const a of filteredAccounts) {
       const unit = a.unit || 'BTC';
       if (!tree[unit]) tree[unit] = {};
       if (!tree[unit][a.type]) tree[unit][a.type] = {};
       tree[unit][a.type][a.name] = (tree[unit][a.type][a.name] || 0) + a.amount;
     }
     return tree;
+  }
+
+  function createDateFilter() {
+    const filterDiv = document.createElement("div");
+    filterDiv.className = "balance-date-filter";
+    filterDiv.style.cssText = "margin: 1rem 0; padding: 0.5rem; background: #f5f5f5; border-radius: 4px;";
+
+    const label = document.createElement("span");
+    label.textContent = "Date Range: ";
+    label.style.marginRight = "0.5rem";
+
+    const dateFrom = document.createElement("input");
+    dateFrom.type = "date";
+    dateFrom.className = "tx-filter-date";
+    dateFrom.style.marginRight = "0.5rem";
+    if (dateFilter.from) dateFrom.value = dateFilter.from;
+
+    const dateTo = document.createElement("input");
+    dateTo.type = "date";
+    dateTo.className = "tx-filter-date";
+    dateTo.style.marginRight = "0.5rem";
+    if (dateFilter.to) dateTo.value = dateFilter.to;
+
+    const applyBtn = document.createElement("button");
+    applyBtn.textContent = "Apply";
+    applyBtn.style.marginRight = "0.5rem";
+
+    const clearBtn = document.createElement("button");
+    clearBtn.textContent = "Clear";
+
+    const applyDateFilter = () => {
+      dateFilter = (dateFrom.value || dateTo.value) 
+        ? { mode: "date", from: dateFrom.value, to: dateTo.value }
+        : { mode: null, from: null, to: null };
+      const activeTab = document.querySelector("#tabBar .tab.active");
+      if (activeTab && UsawaApp.cache.agg) UsawaApp.renderTab(activeTab.dataset.tab);
+    };
+
+    const clearDateFilter = () => {
+      dateFrom.value = dateTo.value = "";
+      dateFilter = { mode: null, from: null, to: null };
+      const activeTab = document.querySelector("#tabBar .tab.active");
+      if (activeTab && UsawaApp.cache.agg) UsawaApp.renderTab(activeTab.dataset.tab);
+    };
+
+    applyBtn.addEventListener("click", applyDateFilter);
+    clearBtn.addEventListener("click", clearDateFilter);
+    dateFrom.addEventListener("keydown", (e) => e.key === "Enter" && applyDateFilter());
+    dateTo.addEventListener("keydown", (e) => e.key === "Enter" && applyDateFilter());
+
+    filterDiv.appendChild(label);
+    filterDiv.appendChild(dateFrom);
+    filterDiv.appendChild(dateTo);
+    filterDiv.appendChild(applyBtn);
+    filterDiv.appendChild(clearBtn);
+
+    return filterDiv;
   }
 
   function renderTree(types, title) {
@@ -19,6 +94,8 @@ const UsawaBalances = (() => {
     h.className = "agg-unit";
     h.textContent = title;
     panel.appendChild(h);
+
+    panel.appendChild(createDateFilter());
 
     const tree = buildAccountTree(
       (agg.totals.accounts || []).filter((a) => types.includes(a.type)),
