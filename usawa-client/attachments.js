@@ -100,6 +100,18 @@ const UsawaAttachments = (() => {
         length = readUint(readBytes(4));
       } else if (additionalInfo === 27) {
         length = readUint(readBytes(8));
+      } else if (additionalInfo === 28) {
+        length = readByte();
+      } else if (additionalInfo === 29) {
+        length = readUint(readBytes(2));
+      } else if (additionalInfo === 30) {
+        length = readUint(readBytes(4));
+      } else if (additionalInfo === 31) {
+        if (majorType === 2 || majorType === 3 || majorType === 4 || majorType === 5) {
+          length = -1; // Indefinite length
+        } else {
+          throw new Error('Invalid indefinite length for major type: ' + majorType);
+        }
       } else {
         throw new Error('Unsupported additional info: ' + additionalInfo);
       }
@@ -110,22 +122,81 @@ const UsawaAttachments = (() => {
         case 1:
           return -1 - length;
         case 2:
+          if (length === -1) {
+            // Indefinite length byte string
+            const chunks = [];
+            while (true) {
+              const nextByte = bytes[offset];
+              if (nextByte === 0xFF) {
+                readByte(); // consume break
+                break;
+              }
+              chunks.push(readBytes(decode()));
+            }
+            const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+            const result = new Uint8Array(totalLength);
+            let pos = 0;
+            for (const chunk of chunks) {
+              result.set(chunk, pos);
+              pos += chunk.length;
+            }
+            return new TextDecoder().decode(result);
+          }
           return new TextDecoder().decode(readBytes(length));
         case 3:
+          if (length === -1) {
+            // Indefinite length text string
+            const chunks = [];
+            while (true) {
+              const nextByte = bytes[offset];
+              if (nextByte === 0xFF) {
+                readByte(); // consume break
+                break;
+              }
+              chunks.push(decode());
+            }
+            return chunks.join('');
+          }
           return new TextDecoder().decode(readBytes(length));
         case 4: {
           const array = [];
-          for (let i = 0; i < length; i++) {
-            array.push(decode());
+          if (length === -1) {
+            // Indefinite length array
+            while (true) {
+              const nextByte = bytes[offset];
+              if (nextByte === 0xFF) {
+                readByte(); // consume break
+                break;
+              }
+              array.push(decode());
+            }
+          } else {
+            for (let i = 0; i < length; i++) {
+              array.push(decode());
+            }
           }
           return array;
         }
         case 5: {
           const obj = {};
-          for (let i = 0; i < length; i++) {
-            const key = decode();
-            const value = decode();
-            obj[key] = value;
+          if (length === -1) {
+            // Indefinite length map
+            while (true) {
+              const nextByte = bytes[offset];
+              if (nextByte === 0xFF) {
+                readByte(); // consume break
+                break;
+              }
+              const key = decode();
+              const value = decode();
+              obj[key] = value;
+            }
+          } else {
+            for (let i = 0; i < length; i++) {
+              const key = decode();
+              const value = decode();
+              obj[key] = value;
+            }
           }
           return obj;
         }
@@ -146,6 +217,10 @@ const UsawaAttachments = (() => {
           if (additionalInfo === 20) return false;
           if (additionalInfo === 21) return true;
           if (additionalInfo === 22) return null;
+          if (additionalInfo === 23) return undefined;
+          if (additionalInfo === 24) {
+            return length; // Simple value 0-255
+          }
           if (additionalInfo === 25) {
             const bytes = readBytes(2);
             const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -171,6 +246,15 @@ const UsawaAttachments = (() => {
             const bytes = readBytes(8);
             const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
             return view.getFloat64(0, false);
+          }
+          if (additionalInfo === 28) {
+            return { simpleValue: length };
+          }
+          if (additionalInfo === 29) {
+            return { simpleValue: length };
+          }
+          if (additionalInfo === 31) {
+            return Symbol('break');
           }
           throw new Error('Unsupported simple value: ' + additionalInfo);
         default:
