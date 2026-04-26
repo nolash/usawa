@@ -377,16 +377,20 @@ const UsawaTransactions = (() => {
         tdV.textContent = "\u2713";
         tdV.classList.add("tx-verified");
         tdV.title = "Authentic \u00b7 not tampered with";
-      } else if (cache.verify) {
+      } else if (cache.verify && cache.verify.log) {
         const failed = cache.verify.log.find(entry => entry.type === "entry" && !entry.ok && entry.serial == e.serial);
+        const hasAnyEntryLogs = cache.verify.log.some(entry => entry.type === "entry");
         if (failed) {
           tdV.textContent = "\u2717";
           tdV.classList.add("tx-unverified");
           tdV.title = "Verification failed: " + (failed.msg || "Unknown error");
-        } else {
+        } else if (hasAnyEntryLogs) {
           tdV.textContent = "\u2717";
           tdV.classList.add("tx-unverified");
           tdV.title = "Could not confirm authenticity";
+        } else {
+          tdV.textContent = "\u2026";
+          tdV.title = "Checking\u2026";
         }
       } else {
         tdV.textContent = "\u2026";
