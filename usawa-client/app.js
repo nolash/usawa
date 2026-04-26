@@ -73,7 +73,10 @@ const UsawaApp = (() => {
   window.addEventListener("load", () =>
     waitForSodium(() => {
       sodiumReady = true;
-      // Use content-addressed loading
+      if (typeof UsawaContentAddressed !== 'undefined' && UsawaContentAddressed.clearCache) {
+        UsawaContentAddressed.clearCache();
+      }
+      invalidateCache();
       loadContentAddressedData();
     }),
   );
@@ -98,6 +101,9 @@ const UsawaApp = (() => {
   function invalidateCache() {
     cache.doc = cache.text = cache.agg = cache.jrn = null;
     cache.verify = cache.xmlBySerial = cache.contentAddressedResult = null;
+    if (typeof UsawaContentAddressed !== 'undefined' && UsawaContentAddressed.clearCache) {
+      UsawaContentAddressed.clearCache();
+    }
   }
 
   async function loadContentAddressedData(stateIdentifier = null) {
@@ -252,6 +258,9 @@ const UsawaApp = (() => {
       badge.title = "All entries are authentic and untampered";
       if (activeTab === "transactions") renderTab("transactions");
     } catch (e) {
+      if (e.verificationResult) {
+        cache.verify = e.verificationResult;
+      }
       badge.className = "badge-fail";
       badge.textContent = "\u2717";
       badge.title = "Could not confirm authenticity: " + e.message;
@@ -261,17 +270,15 @@ const UsawaApp = (() => {
 
   async function verifyContentAddressedInBackground(stateIdentifier) {
     try {
-      console.log("Starting verification with stateIdentifier:", stateIdentifier);
-      cache.verify = await UsawaVerifier.verifyContentAddressedChain(stateIdentifier, (progress) => {
-        console.log("Verification progress:", progress);
-      });
-      console.log("Verification completed:", cache.verify);
+      cache.verify = await UsawaVerifier.verifyContentAddressedChain(stateIdentifier);
       badge.className = "badge-ok";
       badge.textContent = "\u2713";
       badge.title = "All entries are authentic and untampered (content-addressed)";
       if (activeTab === "transactions") renderTab("transactions");
     } catch (e) {
-      console.error("Verification failed:", e);
+      if (e.verificationResult) {
+        cache.verify = e.verificationResult;
+      }
       badge.className = "badge-fail";
       badge.textContent = "\u2717";
       badge.title = "Could not confirm authenticity: " + e.message;

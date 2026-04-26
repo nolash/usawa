@@ -152,14 +152,9 @@ const UsawaVerifier = (() => {
       const hash = sodium.crypto_hash(canonical);
       const pub = hexToBytes(keyidHex);
       
-      // Debug: signature verification
-      console.log("    Hash:", sodium.to_hex(hash).substring(0, 16) + "...");
-      console.log("    Key:", keyidHex.substring(0, 16) + "...");
-      
       assertSigParams(sig, pub, ctx);
 
       const result = sodium.crypto_sign_verify_detached(sig, hash, pub);
-      console.log("    Result:", result);
       
       if (result !== true) {
         return { valid: false, error: "Signature invalid — " + ctx };
@@ -204,10 +199,6 @@ const UsawaVerifier = (() => {
     const canonical = await toCanonical(entryToDoc(entryEl));
     const { hex: sigHex, keyid } = getSig(entryEl);
     
-    // Debug: entry verification
-    console.log("Entry " + serial + ":");
-    console.log("  Parent match:", parent === expectedParent);
-    console.log("  Canonical:", canonical.substring(0, 100) + "...");
     
     const sigResult = verifyEntrySig(canonical, sigHex, keyid, "entry serial=" + serial);
     if (!sigResult.valid) {
@@ -215,7 +206,6 @@ const UsawaVerifier = (() => {
     }
 
     const digest = sha512hex(canonical);
-    console.log("  Digest:", digest);
 
     return { digest, serial };
   }
@@ -316,7 +306,9 @@ const UsawaVerifier = (() => {
     }
 
     if (failedCount > 0) {
-      throw new Error(`${failedCount} entries failed verification`);
+      const error = new Error(`${failedCount} entries failed verification`);
+      error.verificationResult = { log, entryXmlBySerial };
+      throw error;
     }
 
     return { log, entryXmlBySerial };
@@ -440,7 +432,9 @@ const UsawaVerifier = (() => {
           type: "warning",
           msg: `Verification completed with failures: ${succeededEntries.length} verified, ${failedEntries.length} failed`
         });
-        throw new Error(`${failedEntries.length} entries failed verification`);
+        const error = new Error(`${failedEntries.length} entries failed verification`);
+        error.verificationResult = { log, entryXmlBySerial, result };
+        throw error;
       } else {
         log.push({
           ok: true,

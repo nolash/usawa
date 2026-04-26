@@ -29,7 +29,7 @@ const UsawaContentAddressed = (() => {
     for (const source of sources) {
       try {
 
-        const response = await fetch(source.url, { cache: "no-store" });
+        const response = await fetch(source.url + "?cb=" + Date.now(), { cache: "no-store" });
         if (!response.ok) {
           continue;
         }
