@@ -28,8 +28,12 @@ const UsawaBalances = (() => {
     return tree;
   }
 
+  let filterDiv = null;
+
   function createDateFilter() {
-    const filterDiv = document.createElement("div");
+    if (filterDiv) return filterDiv;
+
+    filterDiv = document.createElement("div");
     filterDiv.className = "balance-date-filter";
     filterDiv.style.cssText = "margin: 1rem 0; padding: 0.5rem; background: #f5f5f5; border-radius: 4px;";
 
@@ -75,8 +79,16 @@ const UsawaBalances = (() => {
     clearBtn.addEventListener("click", clearDateFilter);
     dateFrom.addEventListener("keydown", (e) => e.key === "Enter" && applyDateFilter());
     dateTo.addEventListener("keydown", (e) => e.key === "Enter" && applyDateFilter());
-    dateFrom.addEventListener("change", applyDateFilter);
-    dateTo.addEventListener("change", applyDateFilter);
+    let debounceTimer;
+    const debouncedApply = () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyDateFilter, 500);
+    };
+
+    dateFrom.addEventListener("input", debouncedApply);
+    dateTo.addEventListener("input", debouncedApply);
+    dateFrom.addEventListener("blur", applyDateFilter);
+    dateTo.addEventListener("blur", applyDateFilter);
 
     filterDiv.appendChild(label);
     filterDiv.appendChild(dateFrom);
@@ -97,7 +109,10 @@ const UsawaBalances = (() => {
     h.textContent = title;
     panel.appendChild(h);
 
-    panel.appendChild(createDateFilter());
+    const filter = createDateFilter();
+    if (!filter.parentNode) {
+      panel.appendChild(filter);
+    }
 
     const tree = buildAccountTree(
       (agg.totals.accounts || []).filter((a) => types.includes(a.type)),

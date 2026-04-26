@@ -176,7 +176,6 @@ const UsawaTransactions = (() => {
       if (dateFrom.value) {
         dateTo.min = dateFrom.value;
       }
-      applyDate();
     });
     dateTo.addEventListener("blur", applyDate);
     dateTo.addEventListener("keydown", (ev) => {
@@ -379,9 +378,16 @@ const UsawaTransactions = (() => {
         tdV.classList.add("tx-verified");
         tdV.title = "Authentic \u00b7 not tampered with";
       } else if (cache.verify) {
-        tdV.textContent = "\u2717";
-        tdV.classList.add("tx-unverified");
-        tdV.title = "Could not confirm authenticity";
+        const failed = cache.verify.log.find(entry => entry.type === "entry" && !entry.ok && entry.serial == e.serial);
+        if (failed) {
+          tdV.textContent = "\u2717";
+          tdV.classList.add("tx-unverified");
+          tdV.title = "Verification failed: " + (failed.msg || "Unknown error");
+        } else {
+          tdV.textContent = "\u2717";
+          tdV.classList.add("tx-unverified");
+          tdV.title = "Could not confirm authenticity";
+        }
       } else {
         tdV.textContent = "\u2026";
         tdV.title = "Checking\u2026";
