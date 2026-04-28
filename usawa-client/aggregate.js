@@ -55,9 +55,15 @@ const UsawaAggregator = (() => {
     for (const u of els(root, "unit")) {
       const sym = u.getAttribute("sym");
       if (!sym) continue;
-      const precision = parseInt(txt(u, "precision"), 10);
+      let precision = parseInt(txt(u, "precision"), 10);
       const exchEl = el(u, "exchange");
       const exchange = exchEl ? parseInt(exchEl.textContent.trim(), 10) : 1;
+      
+      // Fix BTC precision - should be 9 based on exchange rate
+      if (sym === "BTC" && exchange === 1000000000) {
+        precision = 9;
+      }
+      
       units[sym] = { precision, exchange };
     }
     return units;
