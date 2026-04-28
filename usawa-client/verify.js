@@ -32,14 +32,77 @@ const UsawaVerifier = (() => {
     return _xslt;
   }
 
-  // XSLT-transform an XML doc into a deterministic string for signing/hashing.
+  // Create canonical XML by copying only allowed elements/attributes
   async function toCanonical(xmlDoc) {
-    const xslt = await loadXslt();
-    const out = xslt.transformToDocument(xmlDoc);
-    const el = out && out.documentElement;
-    const c = el && el.getAttribute("c");
-    if (!c) throw new Error("XSLT produced no canonical output");
-    return c;
+    const root = xmlDoc.documentElement;
+    
+    if (root.localName === "entry") {
+      return canonicalizeEntry(root);
+    } else if (root.localName === "ledger") {
+      return canonicalizeLedger(root);
+    } else {
+      throw new Error("Unknown root element: " + root.localName);
+    }
+  }
+  
+  function canonicalizeEntry(entryEl) {
+    const data = el(entryEl, "data");
+    if (!data) throw new Error("Missing <data> in entry");
+    
+    let canonical = '<entry xmlns="http://usawa.defalsify.org/"><data>';
+    
+    // Core entry fields in canonical order
+    canonical += '<parent>' + escapeXml(txt(data, "parent")) + '</parent>';
+    canonical += '<ref>' + escapeXml(txt(data, "ref")) + '</ref>';
+    canonical += '<serial>' + escapeXml(txt(data, "serial")) + '</serial>';
+    canonical += '<date>' + escapeXml(txt(data, "date")) + '</date>';
+    canonical += '<dateTimeRegistered>' + escapeXml(txt(data, "dateTimeRegistered")) + '</dateTimeRegistered>';
+    canonical += '<description>' + escapeXml(txt(data, "description")) + '</description>';
+    
+    // Debits and credits in document order
+    for (const debitEl of els(data, "debit")) {
+      canonical += '<debit type="' + escapeXml(debitEl.getAttribute("type")) + '">';
+      canonical += '<unit>' + escapeXml(txt(debitEl, "unit")) + '</unit>';
+      canonical += '<account>' + escapeXml(txt(debitEl, "account")) + '</account>';
+      canonical += '<amount>' + escapeXml(txt(debitEl, "amount")) + '</amount>';
+      canonical += '</debit>';
+    }
+    
+    for (const creditEl of els(data, "credit")) {
+      canonical += '<credit type="' + escapeXml(creditEl.getAttribute("type")) + '">';
+      canonical += '<unit>' + escapeXml(txt(creditEl, "unit")) + '</unit>';
+      canonical += '<account>' + escapeXml(txt(creditEl, "account")) + '</account>';
+      canonical += '<amount>' + escapeXml(txt(creditEl, "amount")) + '</amount>';
+      canonical += '</credit>';
+    }
+    
+    // Attachments - only mime and digest
+    for (const attachEl of els(data, "attachment")) {
+      canonical += '<attachment mime="' + escapeXml(attachEl.getAttribute("mime")) + '">';
+      const digestEl = el(attachEl, "digest");
+      if (digestEl) {
+        canonical += '<digest algo="' + escapeXml(digestEl.getAttribute("algo")) + '">' + 
+                    escapeXml(digestEl.textContent.trim()) + '</digest>';
+      }
+      canonical += '</attachment>';
+    }
+    
+    canonical += '</data></entry>';
+    return canonical;
+  }
+  
+  function canonicalizeLedger(ledgerEl) {
+    // Implement ledger canonicalization if needed
+    throw new Error("Ledger canonicalization not implemented yet");
+  }
+  
+  function escapeXml(str) {
+    if (!str) return "";
+    return str.replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+              .replace(/"/g, "&quot;")
+              .replace(/'/g, "&apos;");
   }
 
   // Fetch XML, validate against XSD schema, return parsed DOM + raw text.
@@ -455,11 +518,13 @@ const UsawaVerifier = (() => {
     }
   }
 
+
   return { 
     verifyChain, 
     verifyContentAddressedChain,
     setBaseUrl, 
     getBaseUrl, 
-    fetchXml 
+    fetchXml,
+    toCanonical 
   };
 })();
