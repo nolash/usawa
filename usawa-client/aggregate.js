@@ -59,8 +59,8 @@ const UsawaAggregator = (() => {
       const exchEl = el(u, "exchange");
       const exchange = exchEl ? parseInt(exchEl.textContent.trim(), 10) : 1;
       
-      // Fix BTC precision - should be 9 based on exchange rate
-      if (sym === "BTC" && exchange === 1000000000) {
+      // BTC should always have precision 9 (satoshis)
+      if (sym === "BTC" && precision !== 9) {
         precision = 9;
       }
       

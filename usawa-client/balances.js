@@ -103,7 +103,7 @@ const UsawaBalances = (() => {
     const cache = UsawaApp.cache;
     const panel = UsawaApp.panel;
     const { agg } = cache;
-
+    
     const h = document.createElement("h3");
     h.className = "agg-unit";
     h.textContent = title;

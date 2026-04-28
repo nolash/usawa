@@ -262,7 +262,7 @@ const UsawaTransactions = (() => {
       const debitContainer = document.createElement("div");
       debitContainer.className = "tx-entries";
       for (const d of entry.debits) {
-        const unit = cache.agg.units[d.unit] || cache.agg.units[cache.jrn.unit] || { precision: 2 };
+        const unit = cache.agg.units[d.unit] || (d.unit ? { precision: 2 } : cache.agg.units[cache.jrn.unit]) || { precision: 2 };
         const fmtAmount = UsawaApp.fmtAmount(d.amount || 0, unit.precision);
         const unitName = d.unit || cache.jrn.unit;
         const entryDiv = document.createElement("div");
@@ -277,7 +277,7 @@ const UsawaTransactions = (() => {
       const creditContainer = document.createElement("div");
       creditContainer.className = "tx-entries";
       for (const c of entry.credits) {
-        const unit = cache.agg.units[c.unit] || cache.agg.units[cache.jrn.unit] || { precision: 2 };
+        const unit = cache.agg.units[c.unit] || (c.unit ? { precision: 2 } : cache.agg.units[cache.jrn.unit]) || { precision: 2 };
         const fmtAmount = UsawaApp.fmtAmount(c.amount || 0, unit.precision);
         const unitName = c.unit || cache.jrn.unit;
         const entryDiv = document.createElement("div");
@@ -412,7 +412,7 @@ const UsawaTransactions = (() => {
 
       const tdDr = document.createElement("td");
       for (const d of e.debits) {
-        const unit = agg.units[d.unit] || agg.units[jrn.unit] || { precision: 2 };
+        const unit = agg.units[d.unit] || (d.unit ? { precision: 2 } : agg.units[jrn.unit]) || { precision: 2 };
         const fmtAmount = UsawaApp.fmtAmount(d.amount || 0, unit.precision);
         const unitName = d.unit || jrn.unit;
         const entryDiv = document.createElement("div");
@@ -424,7 +424,7 @@ const UsawaTransactions = (() => {
 
       const tdCr = document.createElement("td");
       for (const c of e.credits) {
-        const unit = agg.units[c.unit] || agg.units[jrn.unit] || { precision: 2 };
+        const unit = agg.units[c.unit] || (c.unit ? { precision: 2 } : agg.units[jrn.unit]) || { precision: 2 };
         const fmtAmount = UsawaApp.fmtAmount(c.amount || 0, unit.precision);
         const unitName = c.unit || jrn.unit;
         const entryDiv = document.createElement("div");
