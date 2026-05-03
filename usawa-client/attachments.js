@@ -112,11 +112,26 @@ const UsawaAttachments = (() => {
       } else if (additionalInfo === 27) {
         length = readUint(readBytes(8));
       } else if (additionalInfo === 28) {
-        length = readByte();
+        if (majorType === 7) {
+          // Simple value - don't read as length
+          length = 28;
+        } else {
+          length = readByte();
+        }
       } else if (additionalInfo === 29) {
-        length = readUint(readBytes(2));
+        if (majorType === 7) {
+          // Simple value - don't read as length
+          length = 29;
+        } else {
+          length = readUint(readBytes(2));
+        }
       } else if (additionalInfo === 30) {
-        length = readUint(readBytes(4));
+        if (majorType === 7) {
+          // Simple value - don't read as length  
+          length = 30;
+        } else {
+          length = readUint(readBytes(4));
+        }
       } else if (additionalInfo === 31) {
         if (majorType === 2 || majorType === 3 || majorType === 4 || majorType === 5) {
           length = -1;
