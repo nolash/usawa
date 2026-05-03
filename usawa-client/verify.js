@@ -16,19 +16,15 @@ const UsawaVerifier = (() => {
 
   let _xslt = null;
 
-  // Fetch canonical.xslt once, cache for reuse. Always load from local directory.
+  // Load canonical XSLT stylesheet using SaxonJS.
   async function loadXslt() {
     if (_xslt) return _xslt;
 
-    const url = "canonical.xslt";
-    const resp = await fetch(url, { cache: "no-store" });
-    if (!resp.ok) throw new Error("Failed to load canonical.xslt");
-    const doc = new DOMParser().parseFromString(
-      await resp.text(),
-      "application/xml",
-    );
-    _xslt = new XSLTProcessor();
-    _xslt.importStylesheet(doc);
+    if (typeof XSLTAdapter === 'undefined') {
+      throw new Error('SaxonJS XSLTAdapter not available');
+    }
+    
+    _xslt = XSLTAdapter.createProcessor('canonical.sef.json');
     return _xslt;
   }
 

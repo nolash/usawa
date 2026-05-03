@@ -1,0 +1,17 @@
+{
+  "name": "usawa-client",
+  "version": "1.0.0",
+  "description": "A web-based client for viewing and verifying content-addressed usawa ledgers.",
+  "main": "aggregate.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "saxon-js": "^2.7.0",
+    "saxonjs-he": "^3.0.0-beta2",
+    "xslt3-he": "^3.0.0-beta2"
+  }
+}

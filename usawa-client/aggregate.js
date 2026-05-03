@@ -31,21 +31,19 @@ const UsawaAggregator = (() => {
     return a.length ? a : Array.from(parent.getElementsByTagNameNS(NS, tag));
   }
 
-  /* ── XSLT loader ── */
+  /* ── XSLT loader (SaxonJS) ── */
 
   let _xslt = null;
 
-  /** Load and cache the aggregation XSLT stylesheet. */
+  /** Load and cache the aggregation XSLT stylesheet using SaxonJS. */
   async function loadXslt() {
     if (_xslt) return _xslt;
-    const resp = await fetch("aggregate.xslt", { cache: "no-store" });
-    if (!resp.ok) throw new Error("Failed to load aggregate.xslt");
-    const doc = new DOMParser().parseFromString(
-      await resp.text(),
-      "application/xml",
-    );
-    _xslt = new XSLTProcessor();
-    _xslt.importStylesheet(doc);
+    
+    if (typeof XSLTAdapter === 'undefined') {
+      throw new Error('SaxonJS XSLTAdapter not available');
+    }
+    
+    _xslt = XSLTAdapter.createProcessor('aggregate.sef.json');
     return _xslt;
   }
 
@@ -103,7 +101,7 @@ const UsawaAggregator = (() => {
    */
   async function xsltTotals(xmlDoc) {
     const xslt = await loadXslt();
-    const out = xslt.transformToDocument(xmlDoc);
+    const out = await xslt.transformToDocument(xmlDoc);
     const totalsEl = out && out.documentElement;
 
     if (!totalsEl || totalsEl.tagName !== "totals")
@@ -200,14 +198,12 @@ const UsawaAggregator = (() => {
   /** Load and cache the journal XSLT stylesheet. */
   async function loadJournalXslt() {
     if (_journalXslt) return _journalXslt;
-    const resp = await fetch("journal.xslt", { cache: "no-store" });
-    if (!resp.ok) throw new Error("Failed to load journal.xslt");
-    const doc = new DOMParser().parseFromString(
-      await resp.text(),
-      "application/xml",
-    );
-    _journalXslt = new XSLTProcessor();
-    _journalXslt.importStylesheet(doc);
+    
+    if (typeof XSLTAdapter === 'undefined') {
+      throw new Error('SaxonJS XSLTAdapter not available');
+    }
+    
+    _journalXslt = XSLTAdapter.createProcessor('journal.sef.json');
     return _journalXslt;
   }
 
@@ -226,7 +222,7 @@ const UsawaAggregator = (() => {
    */
   async function journal(xmlDoc) {
     const xslt = await loadJournalXslt();
-    const out = xslt.transformToDocument(xmlDoc);
+    const out = await xslt.transformToDocument(xmlDoc);
     const root = out && out.documentElement;
 
     if (!root || root.tagName !== "journal")
