@@ -55,8 +55,12 @@ const UsawaAttachments = (() => {
   async function convertCborToJson(arrayBuffer) {
     try {
       const bytes = new Uint8Array(arrayBuffer);
+      console.log('CBOR bytes length:', bytes.length);
+      console.log('First 10 bytes:', Array.from(bytes.slice(0, 10)).map(b => '0x' + b.toString(16).padStart(2, '0')).join(' '));
       return decodeCbor(bytes);
     } catch (error) {
+      console.error('CBOR decode error at position:', error.position || 'unknown');
+      console.error('Error details:', error.message);
       throw new Error('Failed to decode CBOR: ' + error.message);
     }
   }
@@ -65,7 +69,11 @@ const UsawaAttachments = (() => {
     let offset = 0;
     
     function readByte() {
-      if (offset >= bytes.length) throw new Error('Unexpected end of CBOR data');
+      if (offset >= bytes.length) {
+        const error = new Error('Unexpected end of CBOR data');
+        error.position = offset;
+        throw error;
+      }
       return bytes[offset++];
     }
     
@@ -85,9 +93,12 @@ const UsawaAttachments = (() => {
     }
     
     function decode() {
+      const startOffset = offset;
       const byte = readByte();
       const majorType = byte >> 5;
       const additionalInfo = byte & 0x1f;
+      
+      try {
       
       let length;
       if (additionalInfo < 24) {
@@ -155,7 +166,14 @@ const UsawaAttachments = (() => {
             }
             return chunks.join('');
           }
-          return new TextDecoder().decode(readBytes(length));
+          try {
+            return new TextDecoder('utf-8', { fatal: false }).decode(readBytes(length));
+          } catch (e) {
+            // Fallback for invalid UTF-8 - go back and read bytes again
+            offset -= length;
+            const bytesToDecode = readBytes(length);
+            return Array.from(bytesToDecode).map(b => String.fromCharCode(b)).join('');
+          }
         case 4: {
           const array = [];
           if (length === -1) {
@@ -265,6 +283,13 @@ const UsawaAttachments = (() => {
         default:
           throw new Error('Unsupported major type: ' + majorType);
       }
+      
+      } catch (error) {
+        error.position = startOffset;
+        error.majorType = majorType;
+        error.additionalInfo = additionalInfo;
+        throw error;
+      }
     }
     
     return decode();
@@ -286,6 +311,7 @@ const UsawaAttachments = (() => {
   return {
     createDownloadButton,
     downloadAttachment,
-    fetchAttachmentContent
+    fetchAttachmentContent,
+    convertCborToJson
   };
 })();
