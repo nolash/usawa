@@ -4,7 +4,7 @@ const UsawaTransactions = (() => {
   // Sort / filter state (persists across re-renders)
 
   let sort = { key: "serial", asc: true };
-  let filter = { mode: "none" };
+  let filter = { keyword: null, date: null, type: null };
 
   // Date-only → end of day (23:59:59.999); full ISO kept as-is.
   function toTimestamp(dateStr) {
@@ -30,21 +30,12 @@ const UsawaTransactions = (() => {
   }
 
   function filterEntries(entries) {
-    const f = filter;
-    if (f.mode === "none") return entries;
+    let result = entries;
 
-    if (f.mode === "type") {
-      return entries.filter((e) => {
-        const types = e.debits
-          .map((d) => d.type)
-          .concat(e.credits.map((c) => c.type));
-        return types.includes(f.value);
-      });
-    }
-
-    if (f.mode === "keyword") {
-      const kw = f.value.toLowerCase();
-      return entries.filter((e) => {
+    // Apply keyword filter
+    if (filter.keyword) {
+      const kw = filter.keyword.toLowerCase();
+      result = result.filter((e) => {
         const hay = [
           e.description,
           ...e.debits.map((d) => d.type + "/" + d.account),
@@ -56,18 +47,29 @@ const UsawaTransactions = (() => {
       });
     }
 
-    if (f.mode === "date") {
-      const from = f.from
-        ? new Date(f.from + "T00:00:00").getTime()
+    // Apply date filter
+    if (filter.date && (filter.date.from || filter.date.to)) {
+      const from = filter.date.from
+        ? new Date(filter.date.from + "T00:00:00").getTime()
         : -Infinity;
-      const to = f.to ? new Date(f.to + "T23:59:59.999").getTime() : Infinity;
-      return entries.filter((e) => {
+      const to = filter.date.to ? new Date(filter.date.to + "T23:59:59.999").getTime() : Infinity;
+      result = result.filter((e) => {
         const t = toTimestamp(e.date);
         return t >= from && t <= to;
       });
     }
 
-    return entries;
+    // Apply type filter
+    if (filter.type) {
+      result = result.filter((e) => {
+        const types = e.debits
+          .map((d) => d.type)
+          .concat(e.credits.map((c) => c.type));
+        return types.includes(filter.type);
+      });
+    }
+
+    return result;
   }
 
   function verifiedSerials(cache) {
@@ -121,11 +123,9 @@ const UsawaTransactions = (() => {
     typeSel.appendChild(typeOpt("", "All types"));
     for (const t of ["income", "expense", "asset", "liability"])
       typeSel.appendChild(typeOpt(t, t));
-    if (filter.mode === "type") typeSel.value = filter.value;
+    if (filter.type) typeSel.value = filter.type;
     typeSel.onchange = () => {
-      filter = typeSel.value
-        ? { mode: "type", value: typeSel.value }
-        : { mode: "none" };
+      filter.type = typeSel.value || null;
       UsawaApp.renderTab("transactions");
     };
     filterGroup.appendChild(typeSel);
@@ -134,13 +134,12 @@ const UsawaTransactions = (() => {
     kwInput.type = "text";
     kwInput.className = "tx-filter-kw";
     kwInput.placeholder = "keyword\u2026";
-    if (filter.mode === "keyword") kwInput.value = filter.value;
-    kwInput.onkeydown = (ev) => {
-      if (ev.key !== "Enter") return;
+    if (filter.keyword) kwInput.value = filter.keyword;
+    kwInput.addEventListener("blur", () => {
       const kw = kwInput.value.trim();
-      filter = kw ? { mode: "keyword", value: kw } : { mode: "none" };
+      filter.keyword = kw || null;
       UsawaApp.renderTab("transactions");
-    };
+    });
     filterGroup.appendChild(kwInput);
 
     const dateFrom = document.createElement("input");
@@ -151,20 +150,27 @@ const UsawaTransactions = (() => {
     dateTo.type = "date";
     dateTo.className = "tx-filter-date";
     dateTo.tabIndex = 2;
-    if (filter.mode === "date") {
-      dateFrom.value = filter.from || "";
-      dateTo.value = filter.to || "";
+    if (filter.date) {
+      dateFrom.value = filter.date.from || "";
+      dateTo.value = filter.date.to || "";
     }
     const applyDate = () => {
       if (dateFrom.value || dateTo.value) {
-        filter = { mode: "date", from: dateFrom.value, to: dateTo.value };
+        filter.date = { from: dateFrom.value, to: dateTo.value };
       } else {
-        filter = { mode: "none" };
+        filter.date = null;
       }
       UsawaApp.renderTab("transactions");
     };
     
-    dateFrom.addEventListener("blur", applyDate);
+    // Only update filter state on start date blur, don't trigger search
+    dateFrom.addEventListener("blur", () => {
+      if (dateFrom.value || dateTo.value) {
+        filter.date = { from: dateFrom.value, to: dateTo.value };
+      } else {
+        filter.date = null;
+      }
+    });
     dateFrom.addEventListener("keydown", (ev) => {
       if (ev.key === "Tab" && !ev.shiftKey) {
         ev.preventDefault();
