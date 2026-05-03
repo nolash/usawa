@@ -215,7 +215,7 @@ const UsawaAttachments = (() => {
           if (additionalInfo === 22) return null;
           if (additionalInfo === 23) return undefined;
           if (additionalInfo === 24) {
-            return length;
+            return { simpleValue: readByte() };
           }
           if (additionalInfo === 25) {
             const bytes = readBytes(2);
@@ -244,13 +244,22 @@ const UsawaAttachments = (() => {
             return view.getFloat64(0, false);
           }
           if (additionalInfo === 28) {
-            return { simpleValue: length };
+            // Simple value in next byte
+            return { simpleValue: readByte() };
           }
           if (additionalInfo === 29) {
-            return { simpleValue: length };
+            // Simple value in next 2 bytes  
+            return { simpleValue: readUint(readBytes(2)) };
+          }
+          if (additionalInfo === 30) {
+            // Simple value in next 4 bytes
+            return { simpleValue: readUint(readBytes(4)) };
           }
           if (additionalInfo === 31) {
             return Symbol('break');
+          }
+          if (additionalInfo < 20) {
+            return { simpleValue: additionalInfo };
           }
           throw new Error('Unsupported simple value: ' + additionalInfo);
         default:
