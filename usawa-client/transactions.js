@@ -124,10 +124,7 @@ const UsawaTransactions = (() => {
     for (const t of ["income", "expense", "asset", "liability"])
       typeSel.appendChild(typeOpt(t, t));
     if (filter.type) typeSel.value = filter.type;
-    typeSel.onchange = () => {
-      filter.type = typeSel.value || null;
-      UsawaApp.renderTab("transactions");
-    };
+    // Type filter will be applied via Apply button
     filterGroup.appendChild(typeSel);
 
     const kwInput = document.createElement("input");
@@ -135,11 +132,6 @@ const UsawaTransactions = (() => {
     kwInput.className = "tx-filter-kw";
     kwInput.placeholder = "keyword\u2026";
     if (filter.keyword) kwInput.value = filter.keyword;
-    kwInput.addEventListener("blur", () => {
-      const kw = kwInput.value.trim();
-      filter.keyword = kw || null;
-      UsawaApp.renderTab("transactions");
-    });
     filterGroup.appendChild(kwInput);
 
     const dateFrom = document.createElement("input");
@@ -154,41 +146,10 @@ const UsawaTransactions = (() => {
       dateFrom.value = filter.date.from || "";
       dateTo.value = filter.date.to || "";
     }
-    const applyDate = () => {
-      if (dateFrom.value || dateTo.value) {
-        filter.date = { from: dateFrom.value, to: dateTo.value };
-      } else {
-        filter.date = null;
-      }
-      UsawaApp.renderTab("transactions");
-    };
-    
-    // Only update filter state on start date blur, don't trigger search
-    dateFrom.addEventListener("blur", () => {
-      if (dateFrom.value || dateTo.value) {
-        filter.date = { from: dateFrom.value, to: dateTo.value };
-      } else {
-        filter.date = null;
-      }
-    });
-    dateFrom.addEventListener("keydown", (ev) => {
-      if (ev.key === "Tab" && !ev.shiftKey) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        dateTo.focus();
-      }
-    });
+    // Set minimum date constraint
     dateFrom.addEventListener("change", () => {
       if (dateFrom.value) {
         dateTo.min = dateFrom.value;
-      }
-    });
-    dateTo.addEventListener("blur", applyDate);
-    dateTo.addEventListener("keydown", (ev) => {
-      if (ev.key === "Tab" && ev.shiftKey) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        dateFrom.focus();
       }
     });
 
@@ -199,16 +160,44 @@ const UsawaTransactions = (() => {
     filterGroup.appendChild(dateSep);
     filterGroup.appendChild(dateTo);
 
-    if (filter.mode !== "none") {
-      const clr = document.createElement("button");
-      clr.className = "tx-filter-clear";
-      clr.textContent = "\u2715";
-      clr.title = "Clear filter";
-      clr.onclick = () => {
-        filter = { mode: "none" };
+    // Apply button
+    const applyBtn = document.createElement("button");
+    applyBtn.className = "tx-filter-apply";
+    applyBtn.textContent = "Apply";
+    applyBtn.onclick = () => {
+      // Update all filters from current input values
+      filter.type = typeSel.value || null;
+      filter.keyword = kwInput.value.trim() || null;
+      
+      if (dateFrom.value || dateTo.value) {
+        filter.date = { from: dateFrom.value, to: dateTo.value };
+      } else {
+        filter.date = null;
+      }
+      
+      UsawaApp.renderTab("transactions");
+    };
+    filterGroup.appendChild(applyBtn);
+
+    // Add Enter key handler to keyword input
+    kwInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        applyBtn.click();
+      }
+    });
+
+    // Clear button (show if any filter is active)
+    const hasActiveFilters = filter.type || filter.keyword || filter.date;
+    if (hasActiveFilters) {
+      const clearBtn = document.createElement("button");
+      clearBtn.className = "tx-filter-clear";
+      clearBtn.textContent = "\u2715";
+      clearBtn.title = "Clear all filters";
+      clearBtn.onclick = () => {
+        filter = { keyword: null, date: null, type: null };
         UsawaApp.renderTab("transactions");
       };
-      filterGroup.appendChild(clr);
+      filterGroup.appendChild(clearBtn);
     }
 
     bar.appendChild(filterGroup);
