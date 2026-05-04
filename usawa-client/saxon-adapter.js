@@ -1,6 +1,4 @@
-/**
- * SaxonJS 3 XSLT Adapter
- */
+// SaxonJS 3 XSLT Adapter
 
 const XSLTAdapter = (() => {
   

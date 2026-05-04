@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entry xmlns="http://usawa.defalsify.org/" serial="11">
+  <data>
+    <parent>b276dcf433c93003206b4eaef9e74758021f00466b14a5ee353469531417ceb6d05d882872a7d47143aee82b1f480939d6bda03f9ef76f99dd315cc44bc67ef2</parent>
+    <date>2026-05-03</date>
+    <description>Test entry with CBOR attachment</description>
+    <debit type="expense" account="tech">
+      <amount unit="BTC">100000000</amount>
+    </debit>
+    <credit type="liability" account="cash/test">
+      <amount unit="BTC">100000000</amount>
+    </credit>
+    <attachments>
+      <attachment mime="application/cbor" uuid="cbor-test-001" filename="test-data.cbor" digest="31a9e839cc466d1aa1e2ea9db419c1e3086b1e7527638840b1b6fee222169a05d158f52352eaf3c662dde145ad66aabfc61f4a2ffc9cfa48a7b4cd0868c2f944" digestalgo="sha512">
+        <lookup method="content-addressed">31a9e839cc466d1aa1e2ea9db419c1e3086b1e7527638840b1b6fee222169a05d158f52352eaf3c662dde145ad66aabfc61f4a2ffc9cfa48a7b4cd0868c2f944</lookup>
+      </attachment>
+    </attachments>
+  </data>
+  <sig keyid="aa881e9aa6d372b7410f0611da62d0d1713036793e6d13689c69b29d49be5c44" type="ed25519">test_signature_for_entry_11</sig>
+</entry>
