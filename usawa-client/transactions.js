@@ -311,13 +311,6 @@ const UsawaTransactions = (() => {
       add("Authenticity", "\u2026 Checking");
     }
 
-    const xmlContent = cache.xmlBySerial && cache.xmlBySerial[entry.serial];
-    if (xmlContent) {
-      const xmlPre = document.createElement("pre");
-      xmlPre.className = "tx-xml";
-      xmlPre.textContent = xmlContent.trim();
-      add("Entry XML", xmlPre);
-    }
 
     td.appendChild(dl);
     detail.appendChild(td);
