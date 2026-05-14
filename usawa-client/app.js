@@ -134,6 +134,26 @@ const UsawaApp = (() => {
         } else if (progress.type === 'loading_configured_ledger') {
           info(`Loading configured ledger file: ${progress.tipDigest.substring(0, 16)}...`);
           if (statusDiv) statusDiv.textContent = 'Opening ledger...';
+        } else if (progress.type === 'discovering_chain') {
+          if (statusDiv) statusDiv.textContent = progress.message || 'Discovering entry chain...';
+          if (progressBar) progressBar.style.width = '5%';
+        } else if (progress.type === 'chain_discovery') {
+          let percent = Math.min(15, Math.round((progress.count / 1000) * 10) + 5);
+          if (progressBar) progressBar.style.width = percent + '%';
+          if (statusDiv) statusDiv.textContent = `Mapping chain structure (${progress.count} entries)...`;
+        } else if (progress.type === 'parallel_fetching') {
+          totalEntries = progress.total;
+          if (progressBar) progressBar.style.width = '20%';
+          if (statusDiv) statusDiv.textContent = progress.message;
+          info(`Starting parallel fetch of ${progress.total} entries`);
+        } else if (progress.type === 'parallel_progress') {
+          let percent = Math.round((progress.completed / progress.total) * 30) + 20;
+          if (progressBar) progressBar.style.width = percent + '%';
+          if (statusDiv) statusDiv.textContent = `Loading entries ${progress.completed}/${progress.total} (${progress.percent}%)...`;
+          
+          if (typeof UsawaPerformanceSettings !== 'undefined') {
+            UsawaPerformanceSettings.updateWorkerStats();
+          }
         } else if (progress.type === 'fetching') {
           totalEntries = Math.max(totalEntries, progress.count);
           const percent = totalEntries > 0 ? (progress.count / totalEntries) * 50 : 0;

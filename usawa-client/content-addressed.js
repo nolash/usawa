@@ -198,11 +198,22 @@ const UsawaContentAddressed = (() => {
   }
 
   async function fetchEntryChain(tipDigest, progressCallback = null) {
+    const settings = typeof UsawaPerformanceSettings !== 'undefined' 
+      ? UsawaPerformanceSettings.get() 
+      : { enableWorkers: false, batchSize: 20 };
+
+    if (settings.enableWorkers && typeof UsawaWorkerManager !== 'undefined') {
+      return fetchEntryChainParallel(tipDigest, progressCallback);
+    } else {
+      return fetchEntryChainSequential(tipDigest, progressCallback);
+    }
+  }
+
+  async function fetchEntryChainSequential(tipDigest, progressCallback = null) {
     const entries = [];
     const entryDigests = [];
     let currentDigest = tipDigest;
     let fetchCount = 0;
-
 
     while (currentDigest !== ZERO_DIGEST) {
       if (progressCallback) {
@@ -214,26 +225,124 @@ const UsawaContentAddressed = (() => {
       }
 
       const entryEl = await fetchEntryByDigest(currentDigest);
-      entries.unshift(entryEl); // Add to beginning for forward order
+      entries.unshift(entryEl);
       entryDigests.unshift(currentDigest);
 
       currentDigest = getParentDigest(entryEl);
       fetchCount++;
 
-
       if (fetchCount > 10000) {
-        throw new Error(
-          "Chain traversal exceeded safety limit (10000 entries)",
-        );
+        throw new Error("Chain traversal exceeded safety limit (10000 entries)");
       }
     }
 
+    return { entries, entryDigests, count: entries.length };
+  }
+
+  async function fetchEntryChainParallel(tipDigest, progressCallback = null) {
+    const settings = UsawaPerformanceSettings.get();
+    const batchSize = settings.batchSize || 20;
+    
+    // First, discover the chain structure sequentially (faster than parallel for this)
+    const chainDigests = [];
+    let currentDigest = tipDigest;
+    let discoveryCount = 0;
+
+    if (progressCallback) {
+      progressCallback({
+        type: "discovering_chain",
+        message: "Mapping entry chain structure..."
+      });
+    }
+
+    // Quick chain discovery with minimal processing
+    while (currentDigest !== ZERO_DIGEST && discoveryCount < 10000) {
+      chainDigests.push(currentDigest);
+      
+      if (progressCallback && discoveryCount % 50 === 0) {
+        progressCallback({
+          type: "chain_discovery",
+          count: discoveryCount + 1,
+          digest: currentDigest
+        });
+      }
+
+      // Fetch just to get parent digest - cache will help with parallel fetch
+      const entryEl = await fetchEntryByDigest(currentDigest);
+      currentDigest = getParentDigest(entryEl);
+      discoveryCount++;
+    }
+
+    if (progressCallback) {
+      progressCallback({
+        type: "parallel_fetching",
+        total: chainDigests.length,
+        message: `Fetching ${chainDigests.length} entries in parallel...`
+      });
+    }
+
+    // Now fetch all entries in parallel batches
+    const entries = new Array(chainDigests.length);
+    let completedCount = 0;
+
+    for (let i = 0; i < chainDigests.length; i += batchSize) {
+      const batch = chainDigests.slice(i, Math.min(i + batchSize, chainDigests.length));
+      
+      const batchPromises = batch.map(async (digest, batchIndex) => {
+        const actualIndex = i + batchIndex;
+        const entrySources = buildSourcesForDigest(digest);
+        
+        try {
+          const result = await UsawaWorkerManager.fetchEntryParallel(digest, entrySources);
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(result.text, "application/xml");
+          entries[actualIndex] = doc.documentElement;
+          
+          completedCount++;
+          if (progressCallback) {
+            progressCallback({
+              type: "parallel_progress",
+              completed: completedCount,
+              total: chainDigests.length,
+              percent: Math.round((completedCount / chainDigests.length) * 100)
+            });
+          }
+        } catch (error) {
+          // Fallback to sequential fetch for failed entries
+          entries[actualIndex] = await fetchEntryByDigest(digest);
+          completedCount++;
+        }
+      });
+
+      await Promise.all(batchPromises);
+    }
 
     return {
-      entries,
-      entryDigests,
-      count: entries.length,
+      entries: entries.reverse(), // Reverse for forward chronological order
+      entryDigests: chainDigests.reverse(),
+      count: entries.length
     };
+  }
+
+  function buildSourcesForDigest(digest) {
+    const sources = [];
+    const resolvers = getAllResolvers();
+    
+    for (const resolver of resolvers) {
+      sources.push({
+        url: resolver.url + digest,
+        type: "resolver_metadata",
+        description: `${resolver.algo} resolver (metadata) at ${resolver.url}`,
+      });
+    }
+    
+    sources.push({
+      url: buildEntryUrl(digest),
+      type: "direct",
+      description: "Direct access",
+    });
+    
+    return sources;
   }
 
   async function discoverLedgerTip(progressCallback = null) {

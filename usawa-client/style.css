@@ -534,3 +534,83 @@ button {
     min-width: unset;
   }
 }
+
+/* Performance Settings UI */
+.settings-panel {
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 1rem;
+  margin: 1rem 0;
+  max-width: 400px;
+}
+
+.settings-panel h3 {
+  color: #7cf;
+  margin: 0 0 1rem 0;
+  font-size: 1.1rem;
+}
+
+.setting-group {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.setting-group label {
+  color: #ccc;
+  font-size: 0.9rem;
+  min-width: 120px;
+}
+
+.setting-group input[type="range"] {
+  flex: 1;
+  background: #333;
+}
+
+.setting-group input[type="checkbox"] {
+  margin-right: 0.5rem;
+}
+
+.setting-group span {
+  color: #7cf;
+  font-weight: bold;
+  min-width: 2rem;
+  text-align: center;
+}
+
+.settings-panel button {
+  background: #264a6e;
+  color: #7cf;
+  border: 1px solid #7cf;
+  border-radius: 3px;
+  padding: 0.5rem 1rem;
+  margin: 0.25rem 0.5rem 0.25rem 0;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.settings-panel button:hover {
+  background: #7cf;
+  color: #1a1a1a;
+}
+
+.stats-display {
+  background: #0d0d0d;
+  border: 1px solid #333;
+  border-radius: 3px;
+  padding: 0.5rem;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+}
+
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  color: #999;
+}
+
+.stats-row span {
+  color: #7cf;
+}
