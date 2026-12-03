@@ -48,13 +48,30 @@ class UsawaContext:
         return self.o.get(k)
 
 
+    def __override(self):
+        v = self.get('db')
+        if v != None:
+            self.db = v
+        v = self.get('in')
+        if v != None:
+            self.ledger_path_in = v
+        v = self.get('out')
+        if v != None:
+            self.ledger_path_out = v
+        v = self.get('ask')
+        if v != None:
+            self.askpass = v
+
+
     def init(self, args=None, store_scope=None):
         #v = None
-        if args != None:
-            try:
-                self.ledger_path_in = args.i
-            except AttributeError:
-                pass
+        self.__override()
+        if self.ledger_path_in == None:
+            if args != None:
+                try:
+                    self.ledger_path_in = args.i
+                except AttributeError:
+                    pass
         if self.ledger_path_in == None:
             self.ledger_path_in = self.cfg.get('MAIN_LEDGER_FILE')
         #v = None
@@ -174,14 +191,15 @@ class UsawaContext:
         if store_scope  == 'ledger':
             if self.ledger == None:
                 raise AttributeError('ledger required for ledger store scope')
-        if self.cfg.get('STORE_TYPE') == 'valkey':
-            dbid = self.cfg.get('VALKEY_ID')
-            host = self.cfg.get('VALKEY_HOST')
-            port = self.cfg.get('VALKEY_PORT')
-            self.db = ValkeyStore('', host=host, port=port)
-        elif self.cfg.get('STORE_TYPE') == 'fs':
-            base = self.cfg.get('FSSTORE_BASE')
-            self.db = FsStore(base=base, dbname='usawa')
+        if self.db == None:
+            if self.cfg.get('STORE_TYPE') == 'valkey':
+                dbid = self.cfg.get('VALKEY_ID')
+                host = self.cfg.get('VALKEY_HOST')
+                port = self.cfg.get('VALKEY_PORT')
+                self.db = ValkeyStore('', host=host, port=port)
+            elif self.cfg.get('STORE_TYPE') == 'fs':
+                base = self.cfg.get('FSSTORE_BASE')
+                self.db = FsStore(base=base, dbname='usawa')
         if store_scope == 'ledger':
             self.store = LedgerStore(self.db, self.ledger)
             self.keystore = self.store

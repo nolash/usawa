@@ -6,22 +6,28 @@ script_dir = os.path.realpath(os.path.dirname(__file__))
 aux_dir = os.path.join(script_dir, 'aux')
 varints_dir = os.path.join(aux_dir, 'varints', 'varints')
 
+requirements = []
+f = open(os.path.join(script_dir, 'requirements.txt'), 'r')
+while True:
+    v = f.readline()
+    if len(v) == 0:
+        break
+    requirements.append(v)
+f.close()
+requirements.append("varints@file://" + varints_dir)
+
+requirements_gui = []
+f = open(os.path.join(script_dir, 'requirements_gui.txt'), 'r')
+while True:
+    v = f.readline()
+    if len(v) == 0:
+        break
+    requirements.append(v)
+f.close()
 
 setup(
-        install_requires=[
-            "filemagic~=1.6",
-            "wheepy[valkey,fs]~=0.0.7a1",
-            "confini~=0.6.5",
-            "lxml~=6.0.2",
-            "PyNaCl~=1.6.0",
-            "rencode==1.0.6",
-            "hexathon~=0.1.7",
-            "xdg-base-dirs~=6.0.2",
-            "varints@file://" + varints_dir,
-            ],
+        install_requires=requirements,
         extras_require={
-            'gui': [
-                "PyGObject~=3.52.3",
-                ],
-            }
+            'gui': requirements_gui,
+            },
         )

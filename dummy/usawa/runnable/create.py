@@ -205,6 +205,7 @@ def main():
         wallet = DemoWallet()
         store.add_key(wallet, passphrase=pw, opslimit=ops, memlimit=mem)
     if wallet == None:
+        # TODO: this seems to make no sense, pk never set?
         wallet = DemoWallet(privatekey=pk)
         logg.info('loaded existing key. {}'.format(wallet.pubkey().hex()))
 
