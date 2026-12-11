@@ -19,14 +19,21 @@ def _pwget():
     return _pw
 
 
-def setup(units=['FOO']):
+def setup(units=[('FOO', 2)]):
     fp = tempfile.mkdtemp()
     cfg = load_config(config_dir)
     db = MemStore()
     uidx = None
     for i, v in enumerate(units):
+        sym = None
+        precision = None
+        if isinstance(v, str):
+            sym = v
+        else:
+            sym = v[0]
+            precision = v[1]
         if i == 0:
-            uidx = UnitIndex(v)
+            uidx = UnitIndex(v[0], precision=precision)
         else:
             uidx.add(v)
 
