@@ -420,7 +420,7 @@ class EntrySession:
         self.entry.description = v
         v = input_or_default('Internal ref', self.entry.ref)
         self.entry.ref = v
-        v = input_or_default('External ref', allow_empty=True)
+        v = input_or_default('External ref', self.entry.extref, allow_empty=True)
         self.entry.extref = v
         v = input_or_default('Transaction date(time)', self.entry.dt)
         if isinstance(v, str):
