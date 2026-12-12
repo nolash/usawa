@@ -5,6 +5,7 @@ import sys
 import tempfile
 import subprocess
 import mimetypes
+import os
 
 from usawa import Asset, Entry, EntryPart
 from usawa.account import Account, AccountDisplay, AccountType
@@ -133,7 +134,16 @@ def handle_view(ctx, entry, o):
     if ctx.resolver == None:
         logg.error('no resolver to provide view')
         return
-    asset = entry.attachment[0]
+
+    r = 0
+    if len(entry.attachment) > 0:
+        s = ''
+        for i, v in enumerate(entry.attachment):
+            fn = os.path.basename(v.get_filename())
+            s += "\t" + str(i) + " " + fn + " (" + v.get_mimestring() + ")" + "\n"
+        r = input_or_default(s + 'select',  0)
+
+    asset = entry.attachment[int(r)]
     ext = mimetypes.guess_extension(asset.mime)
     (f, fp) = tempfile.mkstemp(suffix=ext)
     k = asset.get_digest()

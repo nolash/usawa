@@ -1,7 +1,7 @@
 import hashlib
-import mimetypes
 import logging
 import os
+import mimetypes
 
 import lxml.etree
 import rencode
@@ -16,6 +16,13 @@ logg = logging.getLogger("usawa.asset")
 BLOCKSIZE = 512
 
 magic = magic.Magic(flags=magic.MAGIC_MIME_TYPE)
+
+# mimetypes.guess_type is deprecated, guess_file_type does not exist in 3.11
+guess_mime_type = None
+try:
+    guess_mime_type = mimetypes.guess_file_type
+except AttributeError:
+    guess_mime_type = mimetypes.guess_type
 
 """Return a stem name and extension as a tuple from an absolute or relative path.
 
@@ -184,7 +191,7 @@ class Asset(UsawaElement):
         if w != None:
             w.write(b)
         if mimetype == None:
-            v = mimetypes.guess_file_type(src, strict=True)
+            v = guess_mime_type(src, strict=True)
             if v != None:
                 mimetype = v[0]
                 o.enc = v[1]
