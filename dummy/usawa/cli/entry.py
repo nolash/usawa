@@ -120,11 +120,15 @@ def input_or_default(prompt, default=None, allow_empty=False, postfix=': ', vali
 
 
 def handle_tag(ctx, entry, v):
-    r = input('Tag: ')
-    if v == '+':
-        entry.tag(r)
-    elif v == '-':
-        entry.untag(r)
+    while True:
+        r = input('Tag: ')
+        if len(r) == 0:
+            continue
+        if v == '+':
+            entry.tag(r)
+        elif v == '-':
+            entry.untag(r)
+        break
 
 
 def handle_view(ctx, entry, o):

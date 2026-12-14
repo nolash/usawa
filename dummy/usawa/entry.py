@@ -495,7 +495,6 @@ class Entry(UsawaElement):
 #                logg.debug('fail tag decode, use raw: {}'.format(s.hex()))
 #                tags.append(s)
         o = Entry(serial, date, ref=ref, description=description, parent=parent, tx_datereg=date_reg, tags=tags, unitindex=unitindex, extref=extref)
-        logg.debug('vzero {}'.format(v[0]))
         super(Entry, o).deserialize(v[0])
         if unitindex != None:
             o.balancer = Balancer(unitindex)
@@ -791,6 +790,10 @@ class Entry(UsawaElement):
 
     def has_tag(self, tag):
         return self.tags.has(tag)
+
+
+    def get_tags(self):
+        return self.tags.to_list()
 
 
     def untag(self, tag):
