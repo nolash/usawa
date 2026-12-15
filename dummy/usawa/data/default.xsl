@@ -15,10 +15,33 @@ xmlns:usawa="http://usawa.defalsify.org/">
 			<title>Ledger</title>
 			<style type="text/css">
 				table.ledger td {
-				vertical-align: top;
+					vertical-align: top;
+					line-height: 1.2;
+				}
+				table.ledger td p {
+					margin-block: 0;
+					line-height: 1.2;
 				}
 				td.fix {
-				white-space: nowrap;
+					white-space: nowrap;
+				}
+				table.ledger th {
+					background-color: #000;
+					color: #fff;
+				}
+				table.ledger th, table.ledger td {
+					padding: 0.2em 0.2em 0.2em 0.2em;
+				}
+				table.ledger tr:nth-child(even) {
+					background-color: #f2f2f2;
+				}
+				table.ledger td ul {
+					list-style: none;
+					padding: 0;
+				}
+				table.ledger td ul li:before {
+					content: '\21AF';
+					margin-left: 1.0em;
 				}
 			</style>
 		</head>
@@ -108,18 +131,18 @@ xmlns:usawa="http://usawa.defalsify.org/">
 			</p>
 		</xsl:for-each>
 	</td>
-	<td><xsl:apply-templates select="usawa:attachment" /></td>
+	<td><ul><xsl:apply-templates select="usawa:attachment" /></ul></td>
 </xsl:template>
 
 <xsl:template match="usawa:attachment">
-	<p>
+	<li>
 		<a>
 			<xsl:attribute name="href">
 				<xsl:value-of select="concat($attachmentprefix, digest)" />
 			</xsl:attribute>
 			<xsl:value-of select="filename" />
 		</a>
-	</p>
+	</li>
 </xsl:template>
 
 </xsl:stylesheet>
