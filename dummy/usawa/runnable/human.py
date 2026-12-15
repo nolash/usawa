@@ -26,7 +26,7 @@ default_xsl_file = os.path.join(data_dir, 'default.xsl')
 
 def main():
     argp = argparse.ArgumentParser()
-    #argp.add_argument('-o', type=str, dest='output', help='output directory for resulting documents')
+    argp.add_argument('-o', type=str, dest='output', help='folder to write resulting documents to')
     argp.add_argument('-c', type=str, help='override config dir')
     argp.add_argument('-v', type=str, choices=['info','debug','warning','error'], help='be verbose')
     argp.add_argument('-i', type=str, help='input ledger state')
@@ -34,7 +34,7 @@ def main():
     argp.add_argument('--end-date', dest='end_date', type=datetime.datetime.fromisoformat, help='do not output entries after this date')
     argp.add_argument('-y', type=str, help='display only entries within the given year (overrides start-date and end-date)')
     argp.add_argument('--location', type=str, help='prefix (host url, absolute, relative) to use in output for attachment files')
-    argp.add_argument('--resolve', type=str, choices=['entry', 'all'], help='verify that entry hash can be resolved')
+    argp.add_argument('--copy', action='store_true', help='copy all resolved assets to the set location. Presumes --location.')
     argp.add_argument('xsl_path', nargs='?', type=str, default=default_xsl_file, help='path to xsl stylesheet')
     arg = argp.parse_args()
 
@@ -45,12 +45,42 @@ def main():
     ctx = UsawaContext(cfg, signing=False)
     ctx.init(arg)
 
+    asset_dir = None
+    if arg.location != None:
+        if arg.copy != None:
+            if arg.output != None:
+                asset_dir = os.path.join(arg.output, arg.location)
+            else:
+                asset_dir = arg.location
+            os.makedirs(asset_dir)
+
     def check_resolve(entry):
-        if arg.resolve == 'entry' or arg.resolve == 'all':
-            (digest, data) = entry.sum()
-            k = digest.hex()
-            logg.info('test resolve {}'.format(k))
-            ctx.resolver.get(k)
+        if asset_dir == None:
+            return
+
+        r = []
+        (digest, data) = entry.sum()
+        k = digest.hex()
+        v = ctx.resolver.get(k)
+        logg.debug('entry ok: {}'.format(k))
+        r.append((k, v,))
+        for o in entry.attachment:
+            k = o.get_digest()
+            v = None
+            try:
+                v = ctx.resolver.get(k)
+            except FileNotFoundError as e:
+                logg.warning('attachment {} not found: {}'.format(k, e))
+                continue
+            logg.debug('attachment ok: {}'.format(k))
+            r.append((k, v,))
+
+        for v in r:
+            fp = os.path.join(asset_dir, v[0])
+            f = open(fp, 'wb')
+            f.write(v[1])
+            f.close()
+            logg.info('copy {} to {}'.format(k, asset_dir))
 
     ctx.store.load(entry_callback_post=check_resolve)
 
@@ -58,8 +88,10 @@ def main():
     o = lxml.etree.parse(arg.xsl_path)
 
     ns = {"xsl": "http://www.w3.org/1999/XSL/Transform"}
-    if arg.location:
-        s = os.path.realpath(arg.location)
+    if asset_dir == None:
+        asset_dir = arg.location
+    if asset_dir != None:
+        s = os.path.realpath(asset_dir)
         s = 'file://' + s
         if s[len(s)-1] != '/':
             s += '/'
@@ -92,7 +124,17 @@ def main():
     for e in xsl.error_log:
         logg.error('xsl message: {}'.format(e.message))
     r = lxml.etree.tostring(v, pretty_print=True)
-    sys.stdout.buffer.write(r)
+
+    w = None
+    wclose = False
+    if arg.output:
+        fp = os.path.join(arg.output, 'log.html')
+        w = open(fp, 'wb')
+    else:
+        w = sys.stdout.buffer
+    w.write(r)
+    if wclose:
+        w.close()
 
 
 if __name__ == '__main__':
