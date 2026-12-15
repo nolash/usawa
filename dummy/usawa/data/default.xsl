@@ -91,20 +91,35 @@ xmlns:usawa="http://usawa.defalsify.org/">
 				<span class="unit"><xsl:value-of select="unit"/></span>
 				<span class="amount">
 			<xsl:variable name="n" select="number(key('unit', unit)/precision)" />
-			<xsl:variable name="s" select="amount" />
-			<xsl:variable name="l" select="string-length(amount)" />
 			<xsl:choose>
-				<xsl:when test="$l &lt;= $n" >
-					<xsl:value-of select="concat('0.', substring('000000000000000000', 1, $n - $l), $s)" />
+				<xsl:when test="starts-with(amount, '-')">
+					<xsl:variable name="abs" select="substring(amount, 2)" /> 
+					<xsl:variable name="l" select="string-length($abs)" />
+					<xsl:choose>
+						<xsl:when test="$l &lt;= $n" >
+							-<xsl:value-of select="concat('0.', substring('000000000000000000', 1, $n - $l), $abs)" />
+						</xsl:when>
+						<xsl:otherwise>
+							-<xsl:value-of select="concat(substring($abs, 1, $l - $n), '.', substring($abs, $l - $n + 1))" />
+						</xsl:otherwise>
+					</xsl:choose>
 				</xsl:when>
 				<xsl:otherwise>
-					<xsl:value-of select="concat(substring($s, 1, $l - $n), '.', substring($s, $l - $n + 1))" />
+					<xsl:variable name="abs" select="amount" /> 
+					<xsl:variable name="l" select="string-length($abs)" />
+					<xsl:choose>
+						<xsl:when test="$l &lt;= $n" >
+							<xsl:value-of select="concat('0.', substring('000000000000000000', 1, $n - $l), $abs)" />
+						</xsl:when>
+						<xsl:otherwise>
+							<xsl:value-of select="concat(substring($abs, 1, $l - $n), '.', substring($abs, $l - $n + 1))" />
+						</xsl:otherwise>
+					</xsl:choose>
 				</xsl:otherwise>
 			</xsl:choose>
 				</span>
 			</p>
 		</xsl:for-each>
-
 	</td>
 	<td class="movement fix">
 		<xsl:for-each select="credit">
@@ -117,14 +132,30 @@ xmlns:usawa="http://usawa.defalsify.org/">
 				<span class="unit"><xsl:value-of select="unit"/></span>
 				<span class="amount">
 			<xsl:variable name="n" select="number(key('unit', unit)/precision)" />
-			<xsl:variable name="s" select="amount" />
-			<xsl:variable name="l" select="string-length(amount)" />
 			<xsl:choose>
-				<xsl:when test="$l &lt;= $n" >
-					<xsl:value-of select="concat('0.', substring('000000000000000000', 1, $n - $l), $s)" />
+				<xsl:when test="starts-with(amount, '-')">
+					<xsl:variable name="abs" select="substring(amount, 2)" /> 
+					<xsl:variable name="l" select="string-length($abs)" />
+					<xsl:choose>
+						<xsl:when test="$l &lt;= $n" >
+							-<xsl:value-of select="concat('0.', substring('000000000000000000', 1, $n - $l), $abs)" />
+						</xsl:when>
+						<xsl:otherwise>
+							-<xsl:value-of select="concat(substring($abs, 1, $l - $n), '.', substring($abs, $l - $n + 1))" />
+						</xsl:otherwise>
+					</xsl:choose>
 				</xsl:when>
 				<xsl:otherwise>
-					<xsl:value-of select="concat(substring($s, 1, $l - $n), '.', substring($s, $l - $n + 1))" />
+					<xsl:variable name="abs" select="amount" /> 
+					<xsl:variable name="l" select="string-length($abs)" />
+					<xsl:choose>
+						<xsl:when test="$l &lt;= $n" >
+							<xsl:value-of select="concat('0.', substring('000000000000000000', 1, $n - $l), $abs)" />
+						</xsl:when>
+						<xsl:otherwise>
+							<xsl:value-of select="concat(substring($abs, 1, $l - $n), '.', substring($abs, $l - $n + 1))" />
+						</xsl:otherwise>
+					</xsl:choose>
 				</xsl:otherwise>
 			</xsl:choose>
 				</span>
