@@ -5,6 +5,8 @@ xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
 xmlns:usawa="http://usawa.defalsify.org/">
 <xsl:output method="html" version="4.01" encoding="UTF-8" indent="yes"/>
 <xsl:variable name="attachmentprefix" select="'./'" />
+<xsl:variable name="start" select="'0000-00-00'" />
+<xsl:variable name="end"  select="'9999-99-99'" />
 
 <xsl:template match="/">
 	<html>
@@ -32,9 +34,13 @@ xmlns:usawa="http://usawa.defalsify.org/">
 </xsl:template>
 
 <xsl:template match="usawa:entry">
-	<tr>
-		<xsl:apply-templates select="data" />
-	</tr>
+	<xsl:if test="number(translate($start,'-','')) &lt;= number(translate(./data/date,'-',''))" >
+		<xsl:if test="number(translate($end,'-','')) &gt;= number(translate(./data/date,'-',''))" >
+			<tr>
+				<xsl:apply-templates select="data" />
+			</tr>
+		</xsl:if>
+	</xsl:if>
 </xsl:template>
 
 <xsl:template match="data">
