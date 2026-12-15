@@ -46,12 +46,15 @@ def main():
     ctx.init(arg)
 
     asset_dir = None
+    asset_dir_internal = None
     if arg.location != None:
         if arg.copy != None:
             if arg.output != None:
                 asset_dir = os.path.join(arg.output, arg.location)
+                asset_dir_internal = arg.location
             else:
                 asset_dir = arg.location
+                asset_dir_internal = arg.location
             os.makedirs(asset_dir)
 
     def check_resolve(entry):
@@ -91,8 +94,12 @@ def main():
     if asset_dir == None:
         asset_dir = arg.location
     if asset_dir != None:
-        s = os.path.realpath(asset_dir)
-        s = 'file://' + s
+        s = None
+        if asset_dir_internal != None:
+            s = asset_dir_internal
+        else:
+            s = os.path.realpath(asset_dir)
+            s = 'file://' + s
         if s[len(s)-1] != '/':
             s += '/'
         element = o.xpath("//xsl:variable[@name='attachmentprefix']", namespaces=ns)[0]
